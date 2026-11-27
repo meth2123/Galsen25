@@ -1,0 +1,11 @@
+{
+  "name": "galsen25-mobile",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "setup:android": "bash scripts/setup-android.sh",
+    "sync": "npx cap sync",
+    "open:android": "npx cap open android",
+    "open:ios": "npx cap open ios"
+  }
+}
