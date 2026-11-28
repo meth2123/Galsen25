@@ -1,0 +1,32 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>2 joueurs hors ligne</title><link rel="stylesheet" href="galsen.css"></head><body data-page="local"><main>
+<div class="game">
+  <section class="stage">
+    <div class="pbar" id="topBar"></div>
+    <div class="frame"><div class="board" id="board"></div></div>
+    <div class="pbar" id="botBar"></div>
+  </section>
+  <aside>
+    <div class="card">
+      <div id="status" aria-live="polite">À vous de jouer (Noirs).</div>
+      <label for="nameB">Joueur 1 (noirs, premier coup)</label><input id="nameB" type="text" maxlength="20" placeholder="Joueur 1" autocomplete="off">
+      <label for="nameW">Joueur 2 (blancs)</label><input id="nameW" type="text" maxlength="20" placeholder="Joueur 2" autocomplete="off">
+      <fieldset style="margin-top:12px">
+        <legend>Chronomètre</legend>
+        <div class="lobby-grid3">
+          <button type="button" class="lobby-tile is-active" data-ltc="0" style="min-height:44px"><strong>Illimité</strong></button>
+          <button type="button" class="lobby-tile" data-ltc="300" style="min-height:44px"><strong>5 min</strong></button>
+          <button type="button" class="lobby-tile" data-ltc="600" style="min-height:44px"><strong>10 min</strong></button>
+        </div>
+      </fieldset>
+      <div class="row">
+        <button class="btn alt sm" id="undoBtn" type="button" disabled>↩ Annuler</button>
+        <button class="btn alt sm" id="endChain" type="button" hidden>S’arrêter ici</button>
+        <button class="btn alt sm" id="drawBtn" type="button">Proposer nul</button>
+        <button class="btn sm" id="restartBtn" type="button">Nouvelle partie</button>
+        <a class="btn alt sm" href="offline.html">Menu</a>
+      </div>
+    </div>
+    <div class="card"><h2>Coups</h2><ol class="moves" id="moves"></ol></div>
+  </aside>
+</div>
+</main><div id="toast" role="alert" hidden></div><script src="galsen.js"></script><script src="local.js"></script></body></html>
