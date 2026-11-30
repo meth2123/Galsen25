@@ -13,5 +13,6 @@
     try { dict = await (await fetch('/lang/' + lang + '.json')).json(); } catch {}
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = G.t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = G.t(el.dataset.i18nPh); });
   })();
 })();
