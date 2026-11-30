@@ -30,7 +30,7 @@
 <main>
 @yield('content')
 </main>
-<footer class="foot"><a href="/confidentialite">Confidentialité</a> · <a href="/regles">Règles</a></footer>
+<footer class="foot"><a href="/confidentialite">Confidentialité</a> · <a href="/regles">Règles</a> · <a href="#" onclick="G.setLang('fr');return false">FR</a> | <a href="#" onclick="G.setLang('en');return false">EN</a></footer>
 <div id="toast" role="alert" hidden></div>
 <script>window.GALSEN_WS = {key: @json(config('broadcasting.connections.reverb.key')), port: @json((int) config('broadcasting.connections.reverb.options.port')), scheme: @json(config('broadcasting.connections.reverb.options.scheme', 'http'))};</script>
 @php($clerkDomain = app(\App\Services\Auth\ClerkService::class)->frontendApi())
