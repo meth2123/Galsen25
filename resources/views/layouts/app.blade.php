@@ -15,11 +15,11 @@
 <header class="top">
   <a class="brand" href="/">GALSEN <b>25</b></a>
   <nav id="nav" aria-label="Navigation principale">
-    <a href="/jouer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/></svg><span>Jouer</span></a>
-    <a href="/tournois"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg><span>Tournois</span></a>
-    <a href="/amis"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-5 6-5s6 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c3 .1 5 1.6 5 4.8"/></svg><span>Amis</span></a>
-    <a href="/classements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8h4v8M10 20V5h4v15M15 20v-9h4v9"/></svg><span>Classements</span></a>
-    <a href="/regles"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>Règles</span></a>
+    <a href="/jouer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/></svg><span data-i18n="Jouer">Jouer</span></a>
+    <a href="/tournois"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg><span data-i18n="Tournois">Tournois</span></a>
+    <a href="/amis"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-5 6-5s6 1.7 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c3 .1 5 1.6 5 4.8"/></svg><span data-i18n="Amis">Amis</span></a>
+    <a href="/classements"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8h4v8M10 20V5h4v15M15 20v-9h4v9"/></svg><span data-i18n="Classements">Classements</span></a>
+    <a href="/regles"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span data-i18n="Règles">Règles</span></a>
   </nav>
   <div id="account"></div>
 </header>
@@ -35,6 +35,7 @@
 <script>window.GALSEN_WS = {key: @json(config('broadcasting.connections.reverb.key')), port: @json((int) config('broadcasting.connections.reverb.options.port')), scheme: @json(config('broadcasting.connections.reverb.options.scheme', 'http'))};</script>
 @php($clerkDomain = app(\App\Services\Auth\ClerkService::class)->frontendApi())
 <script>window.GALSEN_PUSH = {key: @json(config('galsen.push.public'))}; window.GALSEN_CLERK = {key: @json(config('galsen.clerk.publishable_key')), domain: @json($clerkDomain)};</script>
+<script src="/js/i18n.js"></script>
 <script src="/js/galsen.js?v=1795814995"></script>
 <script src="/js/realtime.js"></script>
 <script src="/js/notice.js"></script>
