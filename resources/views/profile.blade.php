@@ -11,6 +11,8 @@
     </div>
   </div>
 
+  <a class="card" href="/succes" style="display:block;text-decoration:none;border-color:var(--gold);margin-bottom:14px"><strong style="color:var(--gold)">Mes succès et ma ligue</strong><br><small style="color:var(--mute)">Badges, progression et récapitulatif de la semaine</small></a>
+
   <div class="lobby-tabs" role="tablist" aria-label="Sections du profil">
     <button type="button" role="tab" data-ptab="overview" aria-selected="true">Aperçu</button>
     <button type="button" role="tab" data-ptab="avatar" aria-selected="false">Avatar</button>

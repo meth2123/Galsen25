@@ -74,6 +74,8 @@ Route::middleware(['auth:sanctum', EnsureNotSuspended::class])->group(function (
         Route::delete('private-games/{code}', [PrivateGameController::class, 'destroy']);
 
         Route::get('players/search', [PlayerController::class, 'search']);
+        Route::get('me/badges', [\App\Http\Controllers\Api\BadgeController::class, 'index'])->middleware('throttle:30,1');
+        Route::get('me/league-recap', [\App\Http\Controllers\Api\BadgeController::class, 'recap']);
         Route::get('puzzles/daily', [\App\Http\Controllers\Api\PuzzleController::class, 'daily']);
         Route::get('puzzles', [\App\Http\Controllers\Api\PuzzleController::class, 'index']);
         Route::post('puzzles/{puzzle}/solve', [\App\Http\Controllers\Api\PuzzleController::class, 'solve'])->whereNumber('puzzle')->middleware('throttle:60,1');
