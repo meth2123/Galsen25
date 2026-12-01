@@ -207,6 +207,24 @@
     };
   }
 
+  /* Fenêtres dans la page (prompt/confirm sont bloqués dans l'application) */
+  function modal(msg, input, def) {
+    return new Promise(res => {
+      const o = document.createElement('div');
+      o.style.cssText = 'position:fixed;inset:0;z-index:2000;background:#000b;display:grid;place-items:center;padding:16px';
+      o.innerHTML = '<div class="card" style="max-width:420px;width:100%;margin:0"><p>' + G.esc(msg) + '</p>'
+        + (input ? '<input type="text" id="mIn" maxlength="200" value="' + G.esc(def || '') + '">' : '')
+        + '<div class="row"><button class="btn" id="mOk" type="button">OK</button><button class="btn alt" id="mNo" type="button">Annuler</button></div></div>';
+      document.body.appendChild(o);
+      const done = v => { o.remove(); res(v); };
+      o.querySelector('#mOk').onclick = () => done(input ? o.querySelector('#mIn').value : true);
+      o.querySelector('#mNo').onclick = () => done(input ? null : false);
+      const f = o.querySelector('#mIn'); if (f) f.focus();
+    });
+  }
+  const ask = (m, d) => modal(m, true, d);
+  const yes = m => modal(m, false);
+
   /* Actions (suspendre, avertir, réactiver, traiter un signalement, recompter) */
   main.addEventListener('click', async e => {
     const p = e.target.closest('button[data-page]');
