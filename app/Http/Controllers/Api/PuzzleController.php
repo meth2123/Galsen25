@@ -36,7 +36,24 @@ class PuzzleController extends Controller
     {
         $solved = DB::table('puzzle_solves')->where('user_id', $request->user()->id)->pluck('puzzle_id')->flip();
 
-        $rows = Puzzle::query()->orderBy('goal')->orderBy('id')->limit(100)->get();
+        $all = Puzzle::query()->orderBy('id')->limit(150)->get();
+        $buckets = [
+            2 => $all->where('goal', 2)->values(),
+            3 => $all->where('goal', 3)->values(),
+            4 => $all->where('goal', '>=', 4)->values(),
+        ];
+
+        // Alterne les objectifs par paliers progressifs : [2, 2, 3, 2, 3, 4+] au lieu d'empiler toutes les prises à 2
+        $pattern = [2, 2, 3, 2, 3, 4];
+        $rows = collect();
+        while ($rows->count() < 100 && ($buckets[2]->isNotEmpty() || $buckets[3]->isNotEmpty() || $buckets[4]->isNotEmpty())) {
+            foreach ($pattern as $g) {
+                if ($buckets[$g]->isNotEmpty() && $rows->count() < 100) {
+                    $rows->push($buckets[$g]->shift());
+                }
+            }
+        }
+
         $firstOpen = $rows->first(fn ($p) => ! $solved->has($p->id));
         $points = $solved->count() * 10;
 

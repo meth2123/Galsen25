@@ -7,6 +7,7 @@ use App\DTOs\Game\Move;
 use App\DTOs\Game\Position;
 use App\Enums\Game\GameStatus;
 use App\Enums\Game\PieceColor;
+use App\Enums\Game\PieceType;
 use App\Models\Puzzle;
 use App\Models\User;
 use DomainException;
@@ -39,10 +40,36 @@ class PuzzleService
     /** Maximum de prises réalisables en un tour (vraies règles du moteur). */
     public function max(GameState $s): int
     {
-        return $this->best($s, null);
+        return $this->bestLine($s, null)['count'];
     }
 
-    private function best(GameState $s, ?string $active): int
+    /** Analyse la meilleure séquence tactique (prises, promotion en dame, frappe de dame). */
+    public function analyze(GameState $s): array
+    {
+        return $this->bestLine($s, null);
+    }
+
+    /** Génère un titre tactique descriptif à partir de l'analyse moteur. */
+    public function describe(GameState $s, ?int $gameId = null): string
+    {
+        $info = $this->analyze($s);
+        $n = $info['count'];
+
+        $label = match (true) {
+            $info['promoted'] && $n >= 3 => "Promotion & rafale ($n prises)",
+            $info['promoted']             => 'Promotion en dame fatale',
+            $info['with_king'] && $n >= 3 => "Frappe de la Dame ($n prises)",
+            $info['with_king']            => 'Coup de Dame à distance',
+            $n >= 5                       => "Grand chelem ($n prises)",
+            $n === 4                      => 'Quadruple rafale',
+            $n === 3                      => 'Triple prise tactique',
+            default                       => 'Double prise',
+        };
+
+        return $gameId ? "$label · Partie #$gameId" : $label;
+    }
+
+    private function bestLine(GameState $s, ?string $active): array
     {
         $opts = [];
         if ($active !== null) {
@@ -56,12 +83,30 @@ class PuzzleService
             }
         }
 
-        $best = 0;
+        $best = ['count' => 0, 'promoted' => false, 'with_king' => false];
+
         foreach ($opts as $o) {
             $c = clone $s;
+            $before = $this->board->getPieceAt($c, $o->from);
+            $wasKing = $before && $before->type === PieceType::KING;
+
             $this->captures->executeCapture($c, $o->toMove());
             $this->promotion->afterAction($c, $o->pieceId);
-            $best = max($best, 1 + $this->best($c, $o->pieceId));
+
+            $afterPos = $this->board->findPiecePosition($c, $o->pieceId);
+            $after = $afterPos ? $this->board->getPieceAt($c, $afterPos) : null;
+            $promotedNow = ! $wasKing && $after && $after->type === PieceType::KING;
+
+            $sub = $this->bestLine($c, $o->pieceId);
+            $total = 1 + $sub['count'];
+
+            if ($total > $best['count']) {
+                $best = [
+                    'count'     => $total,
+                    'promoted'  => $promotedNow || $sub['promoted'],
+                    'with_king' => $wasKing || $sub['with_king'],
+                ];
+            }
         }
 
         return $best;

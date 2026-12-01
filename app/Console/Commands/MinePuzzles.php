@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Enums\Game\PieceColor;
 use App\Models\Game;
-use App\Services\Game\GameSessionMapper;
 use App\Services\Game\PuzzleService;
 use App\Services\Game\ReplayService;
 use Illuminate\Console\Command;
@@ -12,7 +11,7 @@ use Illuminate\Console\Command;
 class MinePuzzles extends Command
 {
     protected $signature = 'galsen:mine-puzzles {--limit=100}';
-    protected $description = 'Extrait des puzzles (2 à 6 prises en un tour) des parties terminées.';
+    protected $description = 'Extrait des puzzles tactiques variés depuis les parties terminées.';
 
     public function handle(PuzzleService $svc, ReplayService $replay): int
     {
@@ -37,9 +36,10 @@ class MinePuzzles extends Command
                 }
 
                 $color = $f['color'] === 'black' ? 'white' : 'black';
-                $max = $svc->max($svc->state($f['board'], PieceColor::from($color)));
+                $state = $svc->state($f['board'], PieceColor::from($color));
+                $max = $svc->max($state);
 
-                if ($max >= 2 && $max <= 6 && $svc->store($f['board'], $color, $max, 'Position de la partie #' . $g->id, $g->id)) {
+                if ($max >= 2 && $max <= 6 && $svc->store($f['board'], $color, $max, $svc->describe($state, $g->id), $g->id)) {
                     $added++;
                     $perGame++;
                 }
