@@ -6,6 +6,8 @@
 <h1>Les règles</h1>
 <p class="lead">Une variante sénégalaise des dames sur 5 × 5. Le serveur applique chacune de ces règles.</p>
 
+<p><a class="btn" href="/apprendre">Apprendre en jouant (5 exercices)</a></p>
+
 <h2>Le plateau</h2>
 <p>25 cases, 12 pions noirs et 12 pions blancs, une seule case vide au départ. Les noirs commencent.</p>
 

@@ -11,6 +11,7 @@
     <div class="row">
       <a class="btn big" href="/jouer">Jouer</a>
       <a class="btn alt big" href="/tournois">Tournois</a>
+      <a class="btn alt big" href="/apprendre">Apprendre à jouer</a>
     </div>
   </div>
   <div class="frame hero-board"><div class="board" id="heroBoard"></div></div>

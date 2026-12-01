@@ -13,6 +13,7 @@ Route::view('/tournoi/{id}', 'tournament')->whereNumber('id')->name('tournament'
 Route::view('/amis', 'friends')->name('friends');
 Route::view('/classements', 'leaderboards')->name('leaderboards');
 Route::view('/regles', 'rules')->name('rules');
+Route::view('/apprendre', 'learn')->name('learn');
 Route::view('/profil', 'profile')->name('profile');
 Route::view('/connexion', 'auth')->name('login');
 Route::view('/admin/{section?}/{id?}', 'admin')->where('section', '[a-z]+')->where('id', '[0-9]+')->name('admin');
