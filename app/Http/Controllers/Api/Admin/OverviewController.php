@@ -29,7 +29,30 @@ class OverviewController extends Controller
 
         $names = User::query()->whereIn('id', $abandoners->pluck('loser_id'))->pluck('name', 'id');
 
+        $since = now()->subDays(6)->startOfDay();
+        $perDay = Game::query()->where('started_at', '>=', $since)->get(['started_at'])
+            ->groupBy(fn ($g) => $g->started_at->format('Y-m-d'))->map->count();
+        $days = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = now()->subDays($i)->format('Y-m-d');
+            $days[] = ['day' => $d, 'games' => (int) ($perDay[$d] ?? 0)];
+        }
+        $finished30 = Game::query()->where('status', 'finished')->where('finished_at', '>=', now()->subDays(30));
+        $total30 = (clone $finished30)->count();
+        $aband30 = (clone $finished30)->whereIn('result_reason', ['abandonment', 'resignation'])->count();
+        $durations = (clone $finished30)->whereNotNull('started_at')->get(['started_at', 'finished_at'])
+            ->map(fn ($g) => $g->finished_at->diffInSeconds($g->started_at, true));
+        $activePlayers = \App\Models\GamePlayer::query()
+            ->whereHas('game', fn ($q) => $q->where('started_at', '>=', now()->subDays(7)))
+            ->distinct('user_id')->count('user_id');
+
         return response()->json([
+            'stats' => [
+                'per_day' => $days,
+                'active_players_7d' => $activePlayers,
+                'avg_duration_s' => $durations->count() ? (int) round($durations->avg()) : null,
+                'quit_rate' => $total30 ? round(100 * $aband30 / $total30, 1) : null,
+            ],
             'counts' => [
                 'users' => $real()->count(),
                 'new_week' => $real()->where('created_at', '>=', now()->subDays(7))->count(),

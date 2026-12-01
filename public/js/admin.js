@@ -42,13 +42,15 @@
   async function dashboard() {
     const r = await api('/overview');
     if (!r.ok) return loadFail(r);
-    const c = r.data.counts;
+    const c = r.data.counts, st = r.data.stats || {per_day: []};
     main.innerHTML = `<div class="stats">
       ${box(c.users, 'joueurs inscrits', '/admin/utilisateurs')}${box(c.new_week, 'nouveaux (7 jours)')}${box(c.guests, 'invités')}
       ${box(c.active_games, 'parties en cours', '/admin/parties?status=active')}${box(c.games_today, 'parties aujourd’hui')}
       ${box(c.open_reports, 'signalements ouverts', '/admin/signalements')}${box(c.suspended, 'comptes suspendus', '/admin/utilisateurs?filter=suspended')}
       ${box(c.unrated, 'classées non comptées', '/admin/parties?anomaly=unrated')}${box(c.stuck, 'parties bloquées', '/admin/parties?anomaly=stuck')}
-    </div><h2 style="margin-top:20px">Abandons répétés (30 jours, 3 ou plus)</h2>`
+    </div><h2 style="margin-top:20px">Activité</h2><div class="stats">${box(st.active_players_7d ?? '—', 'joueurs actifs (7 jours)')}${box(st.avg_duration_s == null ? '—' : Math.floor(st.avg_duration_s / 60) + ' min ' + String(st.avg_duration_s % 60).padStart(2, '0') + ' s', 'durée moyenne (30 jours)')}${box(st.quit_rate == null ? '—' : st.quit_rate + ' %', 'abandons (30 jours)')}</div>`
+      + table(['Jour', 'Parties'], st.per_day.map(d => `<tr><td>${d.day}</td><td>${d.games}</td></tr>`), 'Aucune donnée.')
+      + `<h2 style="margin-top:20px">Abandons répétés (30 jours, 3 ou plus)</h2>`
       + table(['Joueur', 'Abandons'], r.data.abandoners.map(a => `<tr><td><a href="/admin/utilisateurs/${a.user_id}">${G.esc(a.name)}</a></td><td>${a.count}</td></tr>`), 'Aucun joueur concerné.');
   }
 
