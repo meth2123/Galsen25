@@ -20,9 +20,9 @@
      done: (s, ev) => ev.some(e => e.type === 'capture'),
      retry: 'Utilisez le roi pour capturer le pion blanc.'},
     {title: 'Le surplace', layout: ['b...b', '..b..', '..w..', '.....', 'w...w'],
-     text: 'La prise n’est pas obligatoire. Mais si vous avez une prise et jouez autre chose, l’adversaire retire un de vos pions qui pouvait capturer. Jouez volontairement un autre coup (pas la prise).',
+     text: 'La prise n’est pas obligatoire. Mais si vous avez une prise et jouez autre chose, l’adversaire retire un de vos pions qui pouvait capturer. Jouez volontairement un autre coup (pas la prise) : l’ordinateur punira votre oubli.',
      done: (s, ev) => ev.some(e => e.type === 'surplace_claimed'),
-     retry: 'Il fallait ignorer la prise puis, en blanc, toucher le pion noir qui clignote. Réessayez.'},
+     retry: 'Il fallait ignorer la prise pour voir le surplace. Réessayez : jouez un autre coup que la prise.'},
   ];
 
   function build(layout) {
@@ -58,7 +58,7 @@
     const targets = sel ? L.filter(a => a.type === 'move' && a.from.row === sel.row && a.from.col === sel.col).map(a => ({row: a.to.row, col: a.to.col, capture: a.capture})) : [];
     const claims = L.filter(a => a.type === 'claim').map(a => a.piece_id);
     board.show(st.board, {selected: sel, targets, last, claims, active: st.active_piece_id});
-    if (st.status === 'surplace' && !locked) $('#lStatus').textContent = 'Vous aviez une prise et ne l’avez pas jouée. Vous êtes maintenant les blancs : touchez le pion noir qui clignote.';
+    
   }
 
   function finish(res) {
@@ -70,6 +70,13 @@
       $('#lStatus').textContent = 'Bravo !';
       try { localStorage.setItem('galsen_learn', String(Math.min(i + 1, LESSONS.length - 1))); } catch {}
       if (i < LESSONS.length - 1) $('#lNext').hidden = false; else $('#lEnd').hidden = false;
+      return;
+    }
+    if (st.status === 'surplace' && i === LESSONS.length - 1) {
+      locked = true; render();
+      $('#lStatus').textContent = 'Vous aviez une prise et ne l’avez pas jouée : l’ordinateur (blancs) réclame le surplace…';
+      const target = (O.legal(st).find(x => x.type === 'claim') || {}).piece_id;
+      setTimeout(() => { if (target) finish(O.claim(st, target)); }, 1800);
       return;
     }
     if (st.active_piece_id || st.status === 'surplace') {
