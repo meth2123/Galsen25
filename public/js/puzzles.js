@@ -4,7 +4,8 @@
   const me = await G.requireAuth();
   if (!me) return;
   if (me.is_guest) { $('#pzLocked').hidden = false; return; }
-  $('#pz').hidden = false;
+  const home = $('#pzHome');
+  home.hidden = false;
 
   let cur = null, st = null, sel = null, last = [], moves = [], locked = false, list = [], dailyId = null;
   const board = new G.Board($('#pzBoard'), onCell);
@@ -19,6 +20,7 @@
   }
 
   function open(p) {
+    home.hidden = true; $('#pz').hidden = false;
     cur = p; moves = []; sel = null; last = []; locked = false;
     st = O.create();
     st.board = JSON.parse(JSON.stringify(p.board));
@@ -72,21 +74,33 @@
     if (d.ok) {
       dailyId = d.data.puzzle ? d.data.puzzle.id : null;
       $('#pzDaily').textContent = 'Défi du jour : ' + (d.data.solved_today ? 'réussi ✓' : 'à relever') + ' · Série : ' + d.data.streak + ' jour(s)';
-      if (!cur && d.data.puzzle) open(d.data.puzzle);
       if (!d.data.puzzle) $('#pzTitle').textContent = 'Aucun puzzle pour le moment.';
     }
     if (l.ok) {
       list = l.data.puzzles;
-      $('#pzList').innerHTML = list.length ? list.map(p => `<li><span>${p.solved ? '✓ ' : ''}${G.esc(p.title)} <small style="color:var(--mute)">· ${p.goal} prises${p.id === dailyId ? ' · du jour' : ''}</small></span><button class="btn alt sm" data-id="${p.id}" type="button">Jouer</button></li>`).join('') : '<li>Aucun puzzle.</li>';
+      $('#pzLevel').textContent = l.data.level;
+      $('#pzPoints').textContent = l.data.points;
+      $('#pzStreak').textContent = d.ok ? d.data.streak : 0;
+      $('#pzBar').style.width = (l.data.level_progress * 10) + '%';
+      $('#pzBarText').textContent = l.data.level_progress + ' / 10 pour le niveau ' + (l.data.level + 1);
+      const offs = [0, 54, 84, 54, 0, -54, -84, -54];
+      $('#pzPath').innerHTML = list.length ? list.map((p, i) => {
+        const cls = p.solved ? 'done' : (p.current ? 'cur' : 'lock');
+        return `<div class="pz-row" style="justify-content:center"><button type="button" class="pz-node ${cls}" data-id="${p.id}" style="margin-left:${offs[i % 8] * 2}px" aria-label="Puzzle ${p.n}${p.solved ? ' réussi' : ''}"><span>${p.solved ? '✓' : p.n}</span></button></div>`;
+      }).join('') : '<p class="hint" style="text-align:center">Aucun puzzle pour le moment.</p>';
+      const c = $('#pzPath .cur');
+      if (c && !window.__pzScrolled) { window.__pzScrolled = true; setTimeout(() => c.scrollIntoView({block: 'center'}), 50); }
     }
   }
 
-  $('#pzList').addEventListener('click', e => {
+  $('#pzPath').addEventListener('click', e => {
     const b = e.target.closest('button[data-id]');
-    if (!b) return;
+    if (!b || b.classList.contains('lock')) return;
     const p = list.find(x => String(x.id) === b.dataset.id);
     if (p) { open(p); window.scrollTo(0, 0); }
   });
+  $('#pzGo').onclick = () => { const p = list.find(x => x.current) || list.find(x => !x.solved) || list[0]; if (p) open(p); };
+  $('#pzBack').onclick = () => { $('#pz').hidden = true; home.hidden = false; cur = null; refresh(); };
   $('#pzReset').onclick = () => { if (cur) open(cur); };
   $('#pzEnd').onclick = submit;
   await refresh();

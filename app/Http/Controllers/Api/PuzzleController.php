@@ -36,8 +36,21 @@ class PuzzleController extends Controller
     {
         $solved = DB::table('puzzle_solves')->where('user_id', $request->user()->id)->pluck('puzzle_id')->flip();
 
-        return response()->json(['puzzles' => Puzzle::query()->latest('id')->limit(60)->get()
-            ->map(fn ($p) => $this->row($p) + ['solved' => $solved->has($p->id)])->values()]);
+        $rows = Puzzle::query()->orderBy('goal')->orderBy('id')->limit(100)->get();
+        $firstOpen = $rows->first(fn ($p) => ! $solved->has($p->id));
+        $points = $solved->count() * 10;
+
+        return response()->json([
+            'puzzles' => $rows->values()->map(fn ($p, $i) => $this->row($p) + [
+                'n' => $i + 1,
+                'solved' => $solved->has($p->id),
+                'current' => $firstOpen && $firstOpen->id === $p->id,
+            ])->values(),
+            'solved_count' => $solved->count(),
+            'points' => $points,
+            'level' => intdiv($solved->count(), 10) + 1,
+            'level_progress' => $solved->count() % 10,
+        ]);
     }
 
     public function solve(Request $request, Puzzle $puzzle): JsonResponse
