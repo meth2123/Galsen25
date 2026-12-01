@@ -3,6 +3,7 @@
 @section('page', 'play')
 @section('content')
 <div class="lobby">
+  <a class="card" href="/defis" style="display:block;text-decoration:none;border-color:var(--gold);margin-bottom:14px"><strong style="color:var(--gold)">Défi du jour</strong><br><small style="color:var(--mute)">Un puzzle par jour, gardez votre série</small></a>
   <a class="card" href="/apprendre" style="display:block;text-decoration:none;border-color:var(--gold);margin-bottom:14px"><strong style="color:var(--gold)">Apprendre à jouer</strong><br><small style="color:var(--mute)">5 exercices : pion, prise, chaîne, roi, surplace</small></a>
   <div class="lobby-tabs" role="tablist" aria-label="Mode de jeu">
     <button type="button" role="tab" data-tab="online" aria-selected="true">En ligne</button>
