@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/css/galsen.css?v=1795817129">
 <link rel="stylesheet" href="/css/theme.css?v={{ @filemtime(public_path('css/theme.css')) }}">
 <link rel="stylesheet" href="/css/pieces.css?v={{ @filemtime(public_path('css/pieces.css')) }}">
-<script>try{var p=localStorage.getItem('galsen_pieces');if(p)document.documentElement.dataset.pieces=p}catch(e){}</script>
+<script>try{var p=localStorage.getItem('galsen_pieces');if(p==='custom'){var c=JSON.parse(localStorage.getItem('galsen_custom')),s=document.documentElement.style;s.setProperty('--pb','url('+c.pb+')');s.setProperty('--pw','url('+c.pw+')');s.setProperty('--cl','url('+c.cl+')');s.setProperty('--cd','url('+c.cd+')')}if(p)document.documentElement.dataset.pieces=p}catch(e){}</script>
 </head>
 <body data-page="@yield('page')">
 <header class="top">

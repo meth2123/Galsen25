@@ -101,6 +101,7 @@
 <script src="/js/push.js"></script>
 <script src="/js/account.js"></script>
 <script src="/js/pieces.js?v={{ time() }}"></script>
+<script src="/js/custom-theme.js?v={{ time() }}"></script>
 <script>
 (() => {
   const tabs = document.querySelectorAll('[data-ptab]');
