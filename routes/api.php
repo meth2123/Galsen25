@@ -5,7 +5,9 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BroadcastAuthController;
 use App\Http\Controllers\Api\ChallengeController;
 use App\Http\Controllers\Api\ChatController;
+use App\Http\Controllers\Api\ClubController;
 use App\Http\Controllers\Api\FriendController;
+use App\Http\Controllers\Api\PrivateMessageController;
 use App\Http\Controllers\Api\GameActionController;
 use App\Http\Controllers\Api\GameController;
 use App\Http\Controllers\Api\GameSyncController;
@@ -75,6 +77,7 @@ Route::middleware(['auth:sanctum', EnsureNotSuspended::class])->group(function (
 
         Route::get('players/search', [PlayerController::class, 'search']);
         Route::get('me/badges', [\App\Http\Controllers\Api\BadgeController::class, 'index'])->middleware('throttle:30,1');
+    Route::get('/me/badges/check', [BadgeController::class, 'check']);
         Route::get('me/league-recap', [\App\Http\Controllers\Api\BadgeController::class, 'recap']);
         Route::get('puzzles/daily', [\App\Http\Controllers\Api\PuzzleController::class, 'daily']);
         Route::get('puzzles', [\App\Http\Controllers\Api\PuzzleController::class, 'index']);
@@ -88,6 +91,18 @@ Route::middleware(['auth:sanctum', EnsureNotSuspended::class])->group(function (
         Route::post('friends/{user}/accept', [FriendController::class, 'accept']);
         Route::delete('friends/{user}', [FriendController::class, 'destroy']);
         Route::post('friends/{user}/challenge', [FriendController::class, 'challenge'])->middleware('throttle:20,1');
+        Route::get('friends/{user}/messages', [PrivateMessageController::class, 'index']);
+        Route::post('friends/{user}/messages', [PrivateMessageController::class, 'store'])->middleware('throttle:30,1');
+
+        Route::get('clubs', [ClubController::class, 'index']);
+        Route::post('clubs', [ClubController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('clubs/{club}', [ClubController::class, 'show'])->whereNumber('club');
+        Route::post('clubs/join', [ClubController::class, 'join'])->middleware('throttle:20,1');
+        Route::post('clubs/{club}/leave', [ClubController::class, 'leave'])->whereNumber('club');
+        Route::put('clubs/{club}', [ClubController::class, 'update'])->whereNumber('club');
+        Route::post('clubs/{club}/messages', [ClubController::class, 'sendMessage'])->whereNumber('club')->middleware('throttle:30,1');
+        Route::post('clubs/{club}/challenge/{user}', [ClubController::class, 'challenge'])->whereNumber('club')->middleware('throttle:20,1');
+        Route::delete('clubs/{club}/members/{user}', [ClubController::class, 'kick'])->whereNumber('club');
 
         Route::get('challenges', [ChallengeController::class, 'index']);
         Route::post('challenges/{code}/decline', [ChallengeController::class, 'decline']);

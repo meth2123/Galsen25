@@ -35,11 +35,11 @@
 <script>window.GALSEN_WS = {key: @json(config('broadcasting.connections.reverb.key')), port: @json((int) config('broadcasting.connections.reverb.options.port')), scheme: @json(config('broadcasting.connections.reverb.options.scheme', 'http'))};</script>
 @php($clerkDomain = app(\App\Services\Auth\ClerkService::class)->frontendApi())
 <script>window.GALSEN_PUSH = {key: @json(config('galsen.push.public'))}; window.GALSEN_CLERK = {key: @json(config('galsen.clerk.publishable_key')), domain: @json($clerkDomain)};</script>
-<script src="/js/galsen.js?v=1795814995"></script>
+<script src="/js/galsen.js?v=1796170500"></script>
 <script src="/js/realtime.js"></script>
 <script src="/js/notice.js"></script>
 <script src="/js/pages.js?v=1795817145"></script>
-<script src="/js/sound.js?v=2"></script>
+<script src="/js/sound.js?v=1796179000"></script>
 @stack('scripts')
 <script src="/js/native-push.js?v=1795819239"></script>
 </body>

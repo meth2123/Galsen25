@@ -49,7 +49,7 @@
     busy = true;
     const r = await G.api(`/spectate/${ID}?after=${version}`);
     if (!r.ok) {
-      if (initial) $('#status').textContent = r.status === 404 ? 'Cette partie ne peut pas être suivie (tournoi privé ou introuvable).' : G.errText(r);
+      if (initial) $('#status').textContent = r.status === 404 ? 'Cette partie ne peut pas être suivie (partie privée ou introuvable).' : G.errText(r);
       busy = false;
       return;
     }

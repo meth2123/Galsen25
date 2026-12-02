@@ -37,8 +37,8 @@
 </div>
 @endsection
 @push('scripts')
-<script src="/js/game.js"></script>
-<script src="/js/rematch.js"></script>
+<script src="/js/game.js?v=1796173000"></script>
+<script src="/js/rematch.js?v=1796172000"></script>
 <script src="/js/draw.js"></script>
 <script src="/js/live.js"></script>
 @endpush

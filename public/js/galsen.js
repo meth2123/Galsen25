@@ -68,9 +68,108 @@
     box.style.display = active ? 'inline-flex' : 'none';
   };
 
+  /* --- Bannière visuelle globale de succès débloqué sur toutes les pages --- */
+  G._badgeQueue = [];
+  G._badgeShowing = false;
+  G._badgeShownCodes = new Set();
+  G._checkedFinishedGames = new Set();
+
+  G.ensureIconify = () => {
+    if (!document.querySelector('script[data-iconify]')) {
+      const s = document.createElement('script');
+      s.src = 'https://code.iconify.design/iconify-icon/2.1.0/iconify-icon.min.js';
+      s.dataset.iconify = '1';
+      document.head.appendChild(s);
+    }
+  };
+
+  G.showBadgeUnlock = badges => {
+    const list = Array.isArray(badges) ? badges : (badges ? [badges] : []);
+    for (const b of list) {
+      if (b && b.code && !G._badgeShownCodes.has(b.code)) {
+        G._badgeShownCodes.add(b.code);
+        G._badgeQueue.push(b);
+      }
+    }
+    if (!G._badgeShowing && G._badgeQueue.length) G._pumpBadgeQueue();
+  };
+
+  G._pumpBadgeQueue = async () => {
+    if (!G._badgeQueue.length) { G._badgeShowing = false; return; }
+    G._badgeShowing = true;
+    G.ensureIconify();
+
+    if (!document.getElementById('galsen-badge-pop-css')) {
+      const st = document.createElement('style');
+      st.id = 'galsen-badge-pop-css';
+      st.textContent = `
+        #galsen-badge-pop{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-130%);z-index:10050;width:min(94vw,410px);background:linear-gradient(135deg,#1d3324 0%,#0e2219 100%);border:2px solid #e5b80b;border-radius:18px;padding:12px 14px;box-shadow:0 16px 38px rgba(0,0,0,.62),0 0 0 4px rgba(229,184,11,.18);display:flex;align-items:center;gap:12px;color:#f4f7f5;text-decoration:none;transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s ease;opacity:0}
+        #galsen-badge-pop.show{transform:translate(-50%,0);opacity:1}
+        #galsen-badge-pop .gb-tile{width:54px;height:54px;flex:0 0 54px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+        #galsen-badge-pop .gb-pill{padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;line-height:1.2}
+        #galsen-badge-pop .gb-body{flex:1;min-width:0}
+        #galsen-badge-pop .gb-kicker{display:block;font-size:10.5px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:#f2c14e;margin-bottom:2px}
+        #galsen-badge-pop .gb-name{display:block;font-size:15px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        #galsen-badge-pop .gb-desc{display:block;font-size:12px;color:#b7cbc0;line-height:1.3;margin-top:2px}
+        #galsen-badge-pop .gb-x{background:rgba(255,255,255,.1);border:0;color:#dce8e1;width:26px;height:26px;border-radius:50%;font-size:16px;line-height:1;cursor:pointer;flex:0 0 26px}
+      `;
+      document.head.appendChild(st);
+    }
+
+    const b = G._badgeQueue.shift();
+    let el = document.getElementById('galsen-badge-pop');
+    if (el) el.remove();
+
+    const iconSize = b.pill ? 26 : 32;
+    const tileStyle = `background:${G.esc(b.bg || '#D4AF37')};color:${G.esc(b.fg || '#1F1A00')}`;
+    const pillStyle = `background:${G.esc(b.fg || '#1F1A00')};color:${G.esc(b.bg || '#D4AF37')}`;
+
+    el = document.createElement('a');
+    el.id = 'galsen-badge-pop';
+    el.href = '/succes';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `
+      <div class="gb-tile" style="${tileStyle}">
+        <iconify-icon icon="game-icons:${G.esc(b.icon)}" width="${iconSize}" height="${iconSize}"></iconify-icon>
+        ${b.pill ? `<span class="gb-pill" style="${pillStyle}">${G.esc(b.pill)}</span>` : ''}
+      </div>
+      <div class="gb-body">
+        <span class="gb-kicker">Succès débloqué !</span>
+        <strong class="gb-name">${G.esc(b.name)}</strong>
+        <span class="gb-desc">${G.esc(b.desc)}</span>
+      </div>
+      <button type="button" class="gb-x" aria-label="Fermer">×</button>
+    `;
+    document.body.appendChild(el);
+
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      el.classList.remove('show');
+      setTimeout(() => { el.remove(); G._pumpBadgeQueue(); }, 320);
+    };
+
+    el.querySelector('.gb-x').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); close(); });
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
+    setTimeout(close, 5200);
+  };
+
+  G.checkBadges = () => {
+    if (!G.token) return;
+    clearTimeout(G._badgeCheckTimer);
+    G._badgeCheckTimer = setTimeout(async () => {
+      const r = await G.api('/me/badges/check');
+      if (r.ok && r.data && Array.isArray(r.data.unlocked) && r.data.unlocked.length) {
+        G.showBadgeUnlock(r.data.unlocked);
+      }
+    }, 280);
+  };
+
   G.api = async (path, o = {}) => {
+    const method = (o.method || 'GET').toUpperCase();
     const res = await fetch('/api' + path, {
-      method: o.method || 'GET',
+      method,
       headers: {Accept: 'application/json', 'Content-Type': 'application/json', ...(G.token ? {Authorization: 'Bearer ' + G.token} : {})},
       body: o.body ? JSON.stringify(o.body) : undefined,
     }).catch(() => null);
@@ -81,6 +180,23 @@
     G.setNetLoading(false);
     let data = null;
     try { data = await res.json(); } catch {}
+
+    if (res.ok && data && path !== '/me/badges/check') {
+      if (Array.isArray(data.unlocked_badges) && data.unlocked_badges.length) {
+        G.showBadgeUnlock(data.unlocked_badges);
+      }
+      const finGame = (data.status === 'finished' && data.id) ? data.id
+        : (data.game && data.game.status === 'finished' && data.game.id) ? data.game.id
+        : (data.state && data.state.status === 'finished' && data.state.id) ? data.state.id : null;
+
+      if (finGame && !G._checkedFinishedGames.has(String(finGame))) {
+        G._checkedFinishedGames.add(String(finGame));
+        G.checkBadges();
+      } else if (method !== 'GET' && /^\/(friends|tournaments|puzzles)/.test(path) && !Array.isArray(data.unlocked_badges)) {
+        G.checkBadges();
+      }
+    }
+
     return {ok: res.ok, status: res.status, data};
   };
   G.errText = r => {
@@ -121,7 +237,16 @@
       : '<a class="btn sm" href="/connexion">Connexion</a>';
     if (me && (me.is_admin || me.is_moderator)) G.$('#account').insertAdjacentHTML('afterbegin', '<a class="who" href="/admin">Admin</a>');
     if (me && !me.is_guest && me.email_verified === false) G.verifyBanner(me);
-    if (me && !me.is_guest) G.api('/notifications').then(r => { if (r.ok && r.data.unread > 0) G.$('#account').insertAdjacentHTML('afterbegin', '<a class="who" href="/notifications" aria-label="' + r.data.unread + ' notifications non lues">🔔 ' + r.data.unread + '</a>'); });
+    if (me && !me.is_guest) {
+      if (new URLSearchParams(location.search).get('test_badge') === '1') {
+        setTimeout(() => G.showBadgeUnlock({code: '_preview', name: 'Foudre du Damier', desc: 'Enchaînez 4 prises ou plus en ligne.', icon: 'thor-hammer', bg: '#8E44AD', fg: '#FFFFFF', pill: 'x4'}), 400);
+      }
+      G.api('/notifications').then(r => { if (r.ok && r.data.unread > 0) G.$('#account').insertAdjacentHTML('afterbegin', '<a class="who" href="/notifications" aria-label="' + r.data.unread + ' notifications non lues">🔔 ' + r.data.unread + '</a>'); });
+      if (location.pathname !== '/succes' && !G._initialBadgeChecked) {
+        G._initialBadgeChecked = true;
+        setTimeout(() => G.checkBadges(), 650);
+      }
+    }
     const lo = G.$('#logout');
     if (lo) lo.onclick = async () => { await G.api('/auth/logout', {method: 'POST'}); G.setToken(null); location.href = '/'; };
     document.querySelectorAll('#nav a').forEach(a => { if (a.getAttribute('href') === location.pathname) a.setAttribute('aria-current', 'page'); });

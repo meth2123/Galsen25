@@ -1,63 +1,158 @@
 (() => {
   const PLAYLIST_ID = 'PLKTgQvX9guyI';
+  const LOCAL_TRACKS = ['/audio/son.mp3'];
 
-  // Actif par défaut (coupé uniquement si '0' est enregistré)
   let musicOn = true, sfxOn = true, ctx = null, prev = null;
-  let player = null, ready = false;
+  let player = null, ytReady = false, useLocal = false, errStreak = 0;
 
   try {
     musicOn = localStorage.getItem('galsen_music') !== '0';
     sfxOn = localStorage.getItem('galsen_sfx') !== '0';
   } catch {}
 
-  let savedIdx = null, savedTime = 0;
+  // Lecture de la position sauvegardée avant le rechargement
+  let trackIdx = 0, savedMp3Time = 0;
+  let savedYtIdx = null, savedYtTime = 0, pendingYtSeek = 0;
   try {
-    const rawIdx = sessionStorage.getItem('galsen_yt_idx');
-    const rawTime = sessionStorage.getItem('galsen_yt_time');
-    if (rawIdx !== null) savedIdx = parseInt(rawIdx, 10);
-    if (rawTime !== null) savedTime = parseFloat(rawTime) || 0;
+    const mIdx = parseInt(sessionStorage.getItem('galsen_mp3_idx') || '0', 10);
+    const mTime = parseFloat(sessionStorage.getItem('galsen_mp3_time') || '0');
+    if (mIdx >= 0 && mIdx < LOCAL_TRACKS.length) trackIdx = mIdx;
+    if (mTime > 0) savedMp3Time = mTime;
+
+    const yIdx = sessionStorage.getItem('galsen_yt_idx');
+    const yTime = parseFloat(sessionStorage.getItem('galsen_yt_time') || '0');
+    if (yIdx !== null) savedYtIdx = parseInt(yIdx, 10);
+    if (yTime > 0) {
+      savedYtTime = yTime;
+      pendingYtSeek = yTime;
+    }
   } catch {}
 
-  const saveProgress = () => {
-    if (!player || !ready) return;
+  // Lecteur MP3 de secours chargé en Blob pour permettre le seek exact même sur php artisan serve
+  const bgm = new Audio();
+  bgm.loop = LOCAL_TRACKS.length === 1;
+  bgm.volume = 0.35;
+  bgm.preload = 'auto';
+  let localBlobReady = false;
+  let pendingMp3Seek = savedMp3Time;
+
+  const loadLocalBlob = async idx => {
+    const url = LOCAL_TRACKS[idx] || LOCAL_TRACKS[0];
     try {
-      const idx = player.getPlaylistIndex();
-      const t = player.getCurrentTime();
-      if (typeof idx === 'number' && idx >= 0) sessionStorage.setItem('galsen_yt_idx', String(idx));
-      if (typeof t === 'number' && t >= 0) sessionStorage.setItem('galsen_yt_time', String(t));
+      const res = await fetch(url, { cache: 'force-cache' });
+      const blob = await res.blob();
+      if (bgm.src && bgm.src.startsWith('blob:')) URL.revokeObjectURL(bgm.src);
+      bgm.src = URL.createObjectURL(blob);
+    } catch {
+      bgm.src = url;
+    }
+    localBlobReady = true;
+  };
+
+  const applyMp3Seek = () => {
+    if (pendingMp3Seek > 0 && Number.isFinite(bgm.duration) && bgm.duration > 1) {
+      try {
+        bgm.currentTime = Math.min(pendingMp3Seek, Math.max(0, bgm.duration - 0.5));
+        pendingMp3Seek = 0;
+      } catch {}
+    }
+  };
+  bgm.addEventListener('loadedmetadata', applyMp3Seek);
+  bgm.addEventListener('canplay', applyMp3Seek);
+  bgm.addEventListener('playing', applyMp3Seek);
+
+  bgm.addEventListener('ended', async () => {
+    if (LOCAL_TRACKS.length > 1) {
+      trackIdx = (trackIdx + 1) % LOCAL_TRACKS.length;
+      pendingMp3Seek = 0;
+      await loadLocalBlob(trackIdx);
+      if (musicOn) bgm.play().catch(() => {});
+    }
+  });
+
+  // Sauvegarde régulière de la piste et de la seconde exacte
+  const saveProgress = () => {
+    try {
+      if (!useLocal && player && ytReady) {
+        const idx = player.getPlaylistIndex();
+        const t = player.getCurrentTime();
+        if (typeof idx === 'number' && idx >= 0) sessionStorage.setItem('galsen_yt_idx', String(idx));
+        if (typeof t === 'number' && t > 0) sessionStorage.setItem('galsen_yt_time', String(t));
+      }
+      if (useLocal && bgm.currentTime > 0) {
+        sessionStorage.setItem('galsen_mp3_idx', String(trackIdx));
+        sessionStorage.setItem('galsen_mp3_time', String(bgm.currentTime));
+      }
     } catch {}
   };
 
-  setInterval(() => {
-    if (musicOn && player && ready) {
-      try { if (player.getPlayerState() === 1) saveProgress(); } catch {}
-    }
-  }, 1000);
-
+  setInterval(() => { if (musicOn) saveProgress(); }, 400);
   window.addEventListener('pagehide', saveProgress);
   window.addEventListener('beforeunload', saveProgress);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveProgress();
+  });
 
-  const syncBgm = () => {
-    if (!player || !ready) return;
-    try {
-      if (musicOn) player.playVideo();
-      else player.pauseVideo();
-    } catch {}
+  const startLocalFallback = async () => {
+    if (useLocal) return;
+    useLocal = true;
+    try { if (player && ytReady) player.stopVideo(); } catch {}
+    if (!localBlobReady) await loadLocalBlob(trackIdx);
+    applyMp3Seek();
+    if (musicOn) bgm.play().catch(() => {});
   };
 
-  const unlock = () => {
-    if (!musicOn || !player || !ready) return;
-    try {
-      if (player.getPlayerState() !== 1) player.playVideo();
-    } catch {}
+  const syncBgm = async () => {
+    if (!musicOn) {
+      saveProgress();
+      bgm.pause();
+      try { if (player && ytReady) player.pauseVideo(); } catch {}
+      return;
+    }
+    if (useLocal) {
+      if (!localBlobReady) await loadLocalBlob(trackIdx);
+      applyMp3Seek();
+      bgm.play().catch(() => {});
+    } else if (player && ytReady) {
+      bgm.pause();
+      try {
+        player.unMute();
+        player.setVolume(30);
+        player.playVideo();
+      } catch {
+        startLocalFallback();
+      }
+    }
+  };
+
+  const unlock = async () => {
+    if (!musicOn) return;
+    if (useLocal) {
+      if (!localBlobReady) await loadLocalBlob(trackIdx);
+      applyMp3Seek();
+      if (bgm.paused) bgm.play().catch(() => {});
+    } else if (player && ytReady) {
+      try {
+        player.unMute();
+        player.setVolume(30);
+        if (player.getPlayerState() !== 1) player.playVideo();
+      } catch {
+        startLocalFallback();
+      }
+    }
   };
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock, { passive: true });
 
   const initYouTube = () => {
-    if (!PLAYLIST_ID || document.getElementById('galsen-yt-bgm')) return;
+    if (!PLAYLIST_ID || navigator.onLine === false) {
+      startLocalFallback();
+      return;
+    }
+    if (document.getElementById('galsen-yt-bgm')) return;
+
     const host = document.createElement('div');
-    host.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9999px';
+    host.style.cssText = 'position:fixed;width:200px;height:200px;opacity:0.01;pointer-events:none;bottom:0;right:0;z-index:-1';
     host.innerHTML = '<div id="galsen-yt-bgm"></div>';
     document.body.appendChild(host);
 
@@ -65,8 +160,8 @@
     window.onYouTubeIframeAPIReady = () => {
       if (typeof prevReady === 'function') prevReady();
       player = new YT.Player('galsen-yt-bgm', {
-        height: '1',
-        width: '1',
+        height: '200',
+        width: '200',
         playerVars: {
           listType: 'playlist',
           list: PLAYLIST_ID,
@@ -74,15 +169,22 @@
           controls: 0,
           loop: 1,
           playsinline: 1,
-          rel: 0
+          rel: 0,
+          origin: location.origin
         },
         events: {
           onReady: e => {
-            ready = true;
-            e.target.setVolume(25);
+            ytReady = true;
+            e.target.unMute();
+            e.target.setVolume(30);
             e.target.setLoop(true);
-            if (savedIdx !== null && savedIdx >= 0) {
-              const cfg = { list: PLAYLIST_ID, listType: 'playlist', index: savedIdx, startSeconds: savedTime };
+            if (savedYtIdx !== null && savedYtIdx >= 0) {
+              const cfg = {
+                list: PLAYLIST_ID,
+                listType: 'playlist',
+                index: savedYtIdx,
+                startSeconds: Math.floor(savedYtTime)
+              };
               if (musicOn) e.target.loadPlaylist(cfg);
               else e.target.cuePlaylist(cfg);
             } else {
@@ -90,14 +192,44 @@
               if (musicOn) e.target.playVideo();
             }
           },
-          onStateChange: e => { if (e.data === 1) saveProgress(); },
-          onError: e => { try { e.target.nextVideo(); } catch {} }
+          onStateChange: e => {
+            if (e.data === 1) {
+              errStreak = 0;
+              useLocal = false;
+              bgm.pause();
+              try { e.target.unMute(); e.target.setVolume(30); } catch {}
+              // Force le saut à la seconde exacte sauvegardée avant le chargement
+              if (pendingYtSeek > 1) {
+                const targetSec = pendingYtSeek;
+                pendingYtSeek = 0;
+                try {
+                  if (Math.abs((e.target.getCurrentTime() || 0) - targetSec) > 2) {
+                    e.target.seekTo(targetSec, true);
+                  }
+                } catch {}
+              }
+              saveProgress();
+            }
+          },
+          onError: e => {
+            const code = Number(e && e.data);
+            if (code === 2 || code === 100) {
+              startLocalFallback();
+              return;
+            }
+            errStreak++;
+            if (errStreak <= 5 && player && ytReady) {
+              try { player.nextVideo(); return; } catch {}
+            }
+            startLocalFallback();
+          }
         }
       });
     };
 
     const tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
+    tag.onerror = () => startLocalFallback();
     document.head.appendChild(tag);
   };
 
@@ -165,7 +297,6 @@
     });
 
     document.querySelectorAll('script[data-pjax]').forEach(s => s.remove());
-
     const origAdd = document.addEventListener.bind(document);
     const pendingDomReady = [];
     document.addEventListener = (type, fn, opts) => {
@@ -191,9 +322,7 @@
           document.body.appendChild(s);
         }
       }
-      for (const fn of pendingDomReady) {
-        try { fn(); } catch {}
-      }
+      for (const fn of pendingDomReady) { try { fn(); } catch {} }
     } finally {
       document.addEventListener = origAdd;
     }
@@ -202,6 +331,7 @@
   const navigate = async (url, push = true) => {
     if (navBusy) return;
     navBusy = true;
+    saveProgress();
     try {
       const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
       if (!res.ok) { location.href = url; return; }
@@ -210,10 +340,7 @@
       const newMain = doc.querySelector('main');
       const curMain = document.querySelector('main');
       const nextPage = doc.body?.dataset?.page || '';
-      if (!newMain || !curMain || SKIP_PAGES.has(nextPage)) {
-        location.href = url;
-        return;
-      }
+      if (!newMain || !curMain || SKIP_PAGES.has(nextPage)) { location.href = url; return; }
 
       if (push) history.pushState({}, '', res.url || url);
       document.title = doc.title || document.title;
@@ -256,7 +383,6 @@
     if (!SKIP_PAGES.has(document.body.dataset.page || '')) navigate(location.href, false);
   });
 
-  // Icônes SVG assorties au thème
   const svg = d => `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px">${d}</svg>`;
   const ICONS = {
     musicOn: svg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
@@ -293,11 +419,15 @@
     nextBtn.innerHTML = ICONS.next;
     nextBtn.title = 'Morceau suivant';
     nextBtn.style.marginLeft = '4px';
-    nextBtn.onclick = ev => {
+    nextBtn.onclick = async ev => {
       ev.preventDefault();
-      if (player && ready) {
-        try { player.nextVideo(); } catch {}
+      if (!useLocal && player && ytReady) {
+        try { player.nextVideo(); return; } catch {}
       }
+      trackIdx = (trackIdx + 1) % LOCAL_TRACKS.length;
+      pendingMp3Seek = 0;
+      await loadLocalBlob(trackIdx);
+      if (musicOn) bgm.play().catch(() => {});
     };
 
     const sBtn = document.createElement('a');

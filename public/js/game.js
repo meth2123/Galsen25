@@ -1,10 +1,27 @@
 (async () => {
   const ID = document.getElementById('app').dataset.id;
   const $ = G.$;
-  const REASONS = {elimination: 'plus aucun pion', draw_one_each: 'un pion chacun', draw_agreement: 'nul par accord', draw_repetition: 'répétition de position', timeout: 'temps écoulé', resignation: 'abandon', abandonment: 'déconnexion prolongée'};
+  const LOGO_URL = '/img/logo-vertical.webp';
+  const REASONS = {
+    elimination: 'par élimination',
+    draw_one_each: 'un pion chacun',
+    draw_agreement: 'nul par accord',
+    draw_repetition: 'répétition de position',
+    timeout: 'temps écoulé',
+    resignation: 'par abandon',
+    abandonment: 'déconnexion prolongée',
+  };
+  const TC_LABELS = {
+    bullet: '1 min',
+    blitz: '3 min',
+    rapid: '10 min',
+    classical: '15 min',
+    unlimited: 'Illimité',
+  };
 
   let game = null, shown = null, legal = [], selected = null, last = [], moves = [];
   let busy = false, animating = false, override = '', clockAt = 0, expiring = false;
+  let resultShown = false, replayCache = null;
 
   const board = new G.Board($('#board'), onCell);
   const colorOf = id => (id[0] === 'B' ? 'black' : 'white');
@@ -18,7 +35,47 @@
     return null;
   };
 
-  /* Liste des coups (notation : e2–e3 pour un déplacement, e2×e4 pour une prise) */
+  function ensureResultStyles() {
+    if (document.getElementById('galsen-result-modal-css')) return;
+    const st = document.createElement('style');
+    st.id = 'galsen-result-modal-css';
+    st.textContent = `
+      .res-overlay{position:fixed;inset:0;z-index:9400;background:rgba(5,18,14,.84);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;animation:resFadeIn .25s ease}
+      .res-overlay[hidden]{display:none!important}
+      @keyframes resFadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+      .res-sheet{width:min(100%,410px);background:linear-gradient(180deg,#122d23 0%,#091b14 100%);border:1px solid #2b5744;border-radius:22px;padding:16px 16px 20px;box-shadow:0 22px 54px rgba(0,0,0,.68);color:#f4f7f5;display:flex;flex-direction:column;gap:14px}
+      .res-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+      .res-icon-btn{width:36px;height:36px;border-radius:50%;border:1px solid #274b3b;background:#0f261d;color:#cde0d6;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;flex:0 0 36px}
+      .res-icon-btn:active{transform:scale(.95)}
+      .res-brand{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0;padding-top:2px}
+      .res-brand img{height:64px;width:auto;object-fit:contain;display:block;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4))}
+      .res-head{text-align:center}
+      .res-title{margin:0;font-size:25px;font-weight:900;line-height:1.15;letter-spacing:-.2px}
+      .res-title.win{color:#e5b80b}
+      .res-title.loss{color:#f4f7f5}
+      .res-title.draw{color:#9fd3be}
+      .res-sub{margin:4px 0 0;font-size:14px;font-weight:600;color:#b8ccc2}
+      .res-ad-slot{width:100%;min-height:90px;border-radius:14px;overflow:hidden}
+      .res-elo{display:flex;align-items:center;justify-content:center;gap:8px;padding:2px 0;font-size:21px;font-weight:900;color:#fff}
+      .res-elo .elo-badge{width:26px;height:26px;border-radius:50%;background:#1e4736;border:1px solid #3c7a5f;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#f2c14e}
+      .res-elo .elo-delta{font-size:16px;font-weight:800}
+      .res-elo .elo-delta.pos{color:#58d68d}
+      .res-elo .elo-delta.neg{color:#ec7063}
+      .res-note{margin:0;text-align:center;font-size:13px;line-height:1.4;color:#c2d6cc;background:#0d231a;border:1px solid #1f4133;border-radius:12px;padding:9px 12px}
+      .res-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      .res-stat{background:#0d231a;border:1px solid #214335;border-radius:13px;padding:10px 6px;text-align:center}
+      .res-stat-val{display:block;font-size:18px;font-weight:900;color:#f2c14e}
+      .res-stat-lbl{display:block;margin-top:3px;font-size:11.5px;font-weight:700;color:#b8ccc2}
+      .res-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+      .res-actions .btn{width:100%;justify-content:center;text-align:center;padding:13px 12px;font-size:15px;font-weight:800;border-radius:13px}
+      .res-actions #modalRematchSlot{display:flex}
+      .res-actions #modalRematchSlot .btn{width:100%}
+      .res-actions #modalRematchSlot p{margin:0;font-size:12.5px;color:#b8ccc2;text-align:center;align-self:center;width:100%}
+      .res-replay-btn{width:100%;justify-content:center;text-align:center;padding:12px 14px;font-size:14.5px;font-weight:800;border-radius:13px}
+    `;
+    document.head.appendChild(st);
+  }
+
   function note(p) {
     if (p.type === 'move') {
       moves.push({color: colorOf(p.piece_id), text: G.sq(p.from.row, p.from.col) + '–' + G.sq(p.to.row, p.to.col), piece: null});
@@ -50,7 +107,6 @@
     }
   }
 
-  /* Rejoue les coups reçus un par un : on voit qui joue quoi, pas seulement le résultat. */
   async function replay(events, t0) {
     const b = clone(shown);
     const opp = oppColor();
@@ -136,7 +192,8 @@
     const n = shown.flat().filter(p => p && p.color === color).length;
     const el = $('#' + id);
     el.classList.toggle('turn', game.status !== 'finished' && game.current_player === color);
-    const pl = game.players[color] || {}; el.innerHTML = `<div class="who">${G.avatar(pl, 42)}<div><strong style="display:inline-flex;align-items:center;gap:6px"><span class="dot ${color}" style="width:12px;height:12px"></span>${G.esc(nameOf(color))}</strong><small>${color === 'black' ? 'Noirs' : 'Blancs'} · ${n} pion${n > 1 ? 's' : ''}</small></div></div><span class="clk" id="clk-${color}"></span>`;
+    const pl = game.players[color] || {};
+    el.innerHTML = `<div class="who">${G.avatar(pl, 42)}<div><strong style="display:inline-flex;align-items:center;gap:6px"><span class="dot ${color}" style="width:12px;height:12px"></span>${G.esc(nameOf(color))}</strong><small>${color === 'black' ? 'Noirs' : 'Blancs'} · ${n} pion${n > 1 ? 's' : ''}</small></div></div><span class="clk" id="clk-${color}"></span>`;
   }
 
   function renderMoves() {
@@ -151,6 +208,131 @@
     if (myTurn() && game.active_piece_id) return 'Poursuivez la prise avec le même pion, ou arrêtez-vous (l’adversaire pourra réclamer le surplace).';
     if (myTurn()) return 'À vous de jouer.';
     return 'Tour de ' + nameOf(oppColor()) + '…';
+  }
+
+  function buildFactualSummary(w, me, s) {
+    if (!s) return 'Partie terminée sur le damier 5×5.';
+    if (w === me) {
+      if (s.longest_chain >= 3) return `Rafale décisive de ${s.longest_chain} prises et ${s.captures} pièce(s) capturée(s).`;
+      if (s.surplace_claimed > 0) return `${s.surplace_claimed} surplace(s) réclamé(s) et ${s.captures} prise(s) au total.`;
+      if (s.promotions > 0) return `${s.promotions} dame(s) promue(s) et ${s.captures} capture(s) en ${s.moves} coup(s).`;
+      return `Victoire en ${s.moves} coup(s) avec ${s.captures} capture(s).`;
+    }
+    if (w === null) {
+      return `Match nul après ${s.moves} coup(s) et ${s.captures} prise(s).`;
+    }
+    if (s.surplace_suffered > 0) {
+      return `${s.surplace_suffered} surplace(s) subi(s) sur cette partie (${s.moves} coup(s) joués).`;
+    }
+    return `${s.moves} coup(s) joués et ${s.captures} capture(s) réalisée(s).`;
+  }
+
+  async function openResultModal() {
+    ensureResultStyles();
+    const me = game.your_color;
+    const w = game.result.winner;
+    const title = w === null ? 'Match nul' : (w === me ? 'Vous avez gagné !' : 'Défaite');
+    const titleCls = w === null ? 'draw' : (w === me ? 'win' : 'loss');
+    const reason = REASONS[game.result.reason] || game.result.reason;
+    const tcLabel = TC_LABELS[game.time_control] || game.time_control || '';
+    const newBtnLabel = game.tournament ? 'Retour au tournoi' : (tcLabel ? `Nouvelle ${tcLabel}` : 'Nouvelle partie');
+    const newBtnHref = game.tournament ? `/tournoi/${game.tournament.id}` : '/jouer';
+    const isHuman = !game.tournament && !game.ai_difficulty && !Object.values(game.players).some(p => p.is_bot);
+    const mePlayer = game.players[me] || {};
+
+    let overlay = document.getElementById('resultOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'resultOverlay';
+      overlay.className = 'res-overlay';
+      document.body.appendChild(overlay);
+    }
+
+    overlay.hidden = false;
+    overlay.innerHTML = `
+      <div class="res-sheet" role="dialog" aria-modal="true" aria-labelledby="resModalTitle">
+        <div class="res-top">
+          <button type="button" class="res-icon-btn" id="resShareBtn" aria-label="Partager la partie">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          </button>
+          <div class="res-brand">
+            <img src="${G.esc(LOGO_URL)}" alt="GALSEN 25" onerror="this.onerror=null;this.src='/img/apple-touch-icon.png'">
+          </div>
+          <button type="button" class="res-icon-btn" id="resCloseBtn" aria-label="Fermer">✕</button>
+        </div>
+
+        <div class="res-head">
+          <h2 id="resModalTitle" class="res-title ${titleCls}">${title}</h2>
+          <p class="res-sub">${G.esc(reason)}</p>
+        </div>
+
+        <div id="resultAdSlot" class="res-ad-slot" hidden></div>
+
+        <div id="resEloRow" class="res-elo" hidden></div>
+
+        <p class="res-note" id="resCoachText">Chargement des statistiques de la partie…</p>
+
+        <div class="res-stats" id="resStatsRow">
+          <div class="res-stat"><span class="res-stat-val" id="rsCap">—</span><span class="res-stat-lbl">Prises</span></div>
+          <div class="res-stat"><span class="res-stat-val" id="rsChain">—</span><span class="res-stat-lbl">Meilleure rafale</span></div>
+          <div class="res-stat"><span class="res-stat-val" id="rsKing">—</span><span class="res-stat-lbl">Dames / Surplaces</span></div>
+        </div>
+
+        <div class="res-actions">
+          ${game.ai_difficulty
+            ? '<button type="button" class="btn" id="modalAgain">Rejouer</button>'
+            : (isHuman ? '<div id="modalRematchSlot"></div>' : '<a class="btn" href="/jouer">Rejouer</a>')}
+          <a class="btn alt" href="${newBtnHref}">${G.esc(newBtnLabel)}</a>
+        </div>
+
+        <a class="btn alt res-replay-btn" href="/replay/${ID}">Revoir la partie</a>
+      </div>
+    `;
+
+    $('#resCloseBtn').onclick = () => { overlay.hidden = true; };
+    overlay.onclick = e => { if (e.target === overlay) overlay.hidden = true; };
+
+    const again = $('#modalAgain');
+    if (again) again.onclick = rematch;
+
+    $('#resShareBtn').onclick = async () => {
+      const url = location.origin + '/replay/' + ID;
+      if (navigator.share) {
+        try { await navigator.share({title: 'Partie GALSEN 25', url}); return; } catch {}
+      }
+      try { await navigator.clipboard.writeText(url); G.toast('Lien de la partie copié.'); } catch { G.toast(url); }
+    };
+
+    if (!replayCache) {
+      const rep = await G.api(`/games/${ID}/replay`);
+      if (rep.ok) replayCache = rep.data;
+    }
+
+    if (replayCache) {
+      const pData = (replayCache.players && replayCache.players[me]) || {};
+      const sum = (replayCache.summary && replayCache.summary[me]) || null;
+      const rc = pData.rating_change;
+      const rating = pData.rating ?? mePlayer.rating;
+
+      if (rc !== null && rc !== undefined) {
+        const eloRow = $('#resEloRow');
+        const sign = rc > 0 ? '+' : '';
+        const cls = rc >= 0 ? 'pos' : 'neg';
+        eloRow.hidden = false;
+        eloRow.innerHTML = `<span class="elo-badge">★</span><span>${rating ?? ''}</span><span class="elo-delta ${cls}">${sign}${rc}</span>`;
+      }
+
+      if (sum) {
+        $('#rsCap').textContent = sum.captures;
+        $('#rsChain').textContent = sum.longest_chain;
+        $('#rsKing').textContent = `${sum.promotions} / ${sum.surplace_claimed}`;
+      }
+      $('#resCoachText').textContent = buildFactualSummary(w, me, sum);
+    } else {
+      $('#resCoachText').textContent = buildFactualSummary(w, me, null);
+    }
+
+    document.dispatchEvent(new CustomEvent('galsen:result-modal', {detail: game}));
   }
 
   function render() {
@@ -172,13 +354,17 @@
 
     if (fin && game.result) {
       const w = game.result.winner;
-      $('#result').innerHTML = `<h2>${w === null ? 'Match nul' : (w === me ? 'Victoire !' : 'Défaite')}</h2><p>${REASONS[game.result.reason] || game.result.reason}</p><div class="row">${game.ai_difficulty ? '<button class="btn" id="again" type="button">Rejouer</button>' : ''}${game.tournament ? '<a class="btn" href="/tournoi/' + game.tournament.id + '">Retour au tournoi</a>' : ''}<a class="btn alt" href="/replay/${ID}">Revoir la partie</a><a class="btn alt" href="/jouer">Nouvelle partie</a></div>`;
-      const again = $('#again');
-      if (again) again.onclick = rematch;
+      $('#result').innerHTML = `<h2>${w === null ? 'Match nul' : (w === me ? 'Vous avez gagné !' : 'Défaite')}</h2><p>${REASONS[game.result.reason] || game.result.reason}</p><div class="row"><button class="btn" id="openResBtn" type="button">Voir le résultat</button><a class="btn alt" href="/replay/${ID}">Revoir la partie</a><a class="btn alt" href="/jouer">Nouvelle partie</a></div>`;
+      $('#openResBtn').onclick = openResultModal;
+
+      if (!resultShown) {
+        resultShown = true;
+        openResultModal();
+        if (G.checkBadges) G.checkBadges();
+      }
     }
     tick();
-    document.dispatchEvent(new CustomEvent("galsen:state", {detail: game}));
-    document.dispatchEvent(new CustomEvent("galsen:state", {detail: game}));
+    document.dispatchEvent(new CustomEvent('galsen:state', {detail: game}));
   }
 
   async function rematch() {
@@ -186,7 +372,6 @@
     if (r.ok) location.href = '/jeu/' + r.data.game_id; else G.toast(G.errText(r));
   }
 
-  /* Chronomètres : valeur serveur + décompte local, resynchronisé à chaque réponse. */
   const fmt = ms => {
     if (ms == null) return '∞';
     const s = Math.ceil(ms / 1000);
@@ -207,14 +392,12 @@
   }
   setInterval(tick, 250);
 
-  /* Contre un humain : on regarde si l'adversaire a joué (le temps réel Reverb viendra ensuite). */
   setInterval(async () => {
     if (!game || game.status === 'finished' || busy || animating || myTurn() || isBot(oppColor()) || window.GALSEN_WS_OK) return;
     const r = await G.api('/games/' + ID);
     if (r.ok && r.data.version !== game.version && !busy && !animating) await applyState(r.data, performance.now());
   }, 3000);
 
-  /* Temps réel : un événement du serveur déclenche une resynchronisation (différée si une animation est en cours). */
   let pending = false;
   document.addEventListener('galsen:sync', async e => {
     const v = e.detail && e.detail.version;
@@ -229,7 +412,6 @@
   $('#endChain').onclick = () => act('/end-chain', {});
   $('#resign').onclick = () => { if (confirm('Abandonner la partie ?')) act('/resign', {}); };
 
-  /* Démarrage */
   if (!(await G.requireAuth())) return;
   const r = await G.api('/games/' + ID);
   if (!r.ok) { $('#status').textContent = r.status === 403 ? 'Cette partie ne vous appartient pas.' : G.errText(r); return; }

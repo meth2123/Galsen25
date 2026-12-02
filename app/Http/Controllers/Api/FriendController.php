@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Enums\Game\TimeControl;
 use App\Http\Controllers\Controller;
 use App\Models\Friendship;
+use App\Models\PrivateMessage;
 use App\Models\User;
 use App\Services\Game\FriendService;
 use App\Services\Game\GameInviteService;
+use App\Services\Tournament\SpectateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,6 +20,7 @@ class FriendController extends Controller
     public function __construct(
         private FriendService $friends,
         private GameInviteService $invites,
+        private SpectateService $spectate,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -26,14 +29,28 @@ class FriendController extends Controller
 
         $rows = Friendship::query()
             ->where(fn ($q) => $q->where('requester_id', $me->id)->orWhere('receiver_id', $me->id))
-            ->with(['requester:id,name', 'receiver:id,name'])
+            ->with(['requester:id,name,avatar,country_code', 'receiver:id,name,avatar,country_code'])
             ->get();
 
-        $row = fn (User $u) => ['id' => $u->id, 'name' => $u->name];
+        $unreadBySender = PrivateMessage::query()
+            ->where('recipient_id', $me->id)
+            ->whereNull('read_at')
+            ->selectRaw('sender_id, COUNT(*) as cnt')
+            ->groupBy('sender_id')
+            ->pluck('cnt', 'sender_id');
+
+        $row = fn (User $u, bool $accepted = false) => [
+            'id' => $u->id,
+            'name' => $u->name,
+            'avatar' => $u->avatar,
+            'country_code' => $u->country_code,
+            'unread' => $accepted ? (int) ($unreadBySender[$u->id] ?? 0) : 0,
+            'live_game_id' => $accepted ? $this->spectate->activeGameIdForFriend($me, $u) : null,
+        ];
 
         return response()->json([
             'friends' => $rows->where('status', 'accepted')
-                ->map(fn (Friendship $f) => $row((int) $f->requester_id === (int) $me->id ? $f->receiver : $f->requester))
+                ->map(fn (Friendship $f) => $row((int) $f->requester_id === (int) $me->id ? $f->receiver : $f->requester, true))
                 ->values(),
             'incoming' => $rows->where('status', 'pending')->where('receiver_id', $me->id)
                 ->map(fn (Friendship $f) => $row($f->requester))->values(),
@@ -64,7 +81,7 @@ class FriendController extends Controller
                 throw ValidationException::withMessages(['user_id' => ['Demande déjà envoyée.']]);
             }
 
-            $existing->update(['status' => 'accepted']); // il l'avait demandé : on devient amis
+            $existing->update(['status' => 'accepted']);
             app(\App\Services\Notify\PushNotifier::class)->friendAccepted($target, $me);
 
             return response()->json(['status' => 'accepted']);

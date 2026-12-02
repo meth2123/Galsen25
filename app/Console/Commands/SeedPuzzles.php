@@ -9,62 +9,95 @@ use Illuminate\Console\Command;
 class SeedPuzzles extends Command
 {
     protected $signature = 'galsen:seed-puzzles';
-    protected $description = 'Ajoute des puzzles tactiques variés (objectif calculé par le moteur).';
+    protected $description = 'Ajoute les puzzles de départ (combinaisons + scénarios tactiques orthogonaux).';
 
-    private const SETS = [
-        // --- DOUBLES PRISES & CHOIX DU BON PION ---
-        ['Double prise centrale', 'black', ['..b..', '..w..', '...w.', '.....', 'w...b']],
-        ['Croisement tactique', 'white', ['.....', '..b..', '...bw', '.....', 'b...w']],
-        ['Le bon pion', 'black', ['.b.b.', '.w.w.', '.....', '...w.', 'w....']],
-        ['Le grand tour blanc', 'white', ['w...b', '.....', '.b...', 'b....', '.b.bw']],
+    private const COMBOS = [
+        ['black', ['..b..', '..w..', '...w.', '.....', 'w...b']],
+        ['white', ['.....', '..b..', '...bw', '.....', 'b...w']],
+        ['black', ['.b.b.', '.w.w.', '.....', '...w.', 'w....']],
+        ['white', ['w...b', '.....', '.b...', 'b....', '.b.bw']],
+        ['white', ['.b...', '...b.', '...w.', '.....', 'b...w']],
+        ['black', ['bw...', '..w..', '.....', '..w..', '...w.']],
+        ['white', ['.b...', '..b..', '.....', '..b..', '...bw']],
+        ['black', ['b.b.b', '..w..', '.w...', 'w....', '....w']],
+        ['black', ['b.b.b', '..w..', '...w.', '....w', 'w....']],
+        ['white', ['....b', 'b....', '.b...', '..b..', 'w.w.w']],
+        ['black', ['bw...', '..w..', '...w.', '.....', 'w...b']],
+        ['white', ['.....', '..b..', '.b...', 'b....', 'w...b']],
+        ['black', ['B.w..', '.....', 'w.w.w', '...b.', '..w..']],
+        ['white', ['..b.W', '.....', '.b...', '...b.', 'b...w']],
+        ['black', ['..w.B', '.....', 'w...w', '.....', '..w..']],
+        ['black', ['bw.w.', '....w', '...w.', '.....', 'w...b']],
+        ['black', ['bw.w.', '....w', 'w....', '.b..w', '..w..']],
+        ['black', ['bw.w.', '....w', '...w.', '..w..', '.....']],
+    ];
 
-        // --- PROMOTION EN DAME EN PLEINE COMBINAISON ---
-        ['Couronnement blanc', 'white', ['.b...', '...b.', '...w.', '.....', 'b...w']],
-        ['Promotion & rafale noire', 'black', ['bw...', '..w..', '.....', '..w..', '...w.']],
-        ['Promotion & rafale blanche', 'white', ['.b...', '..b..', '.....', '..b..', '...bw']],
-
-        // --- TRIPLES RAFALES ---
-        ['Triple prise à gauche', 'black', ['b.b.b', '..w..', '.w...', 'w....', '....w']],
-        ['Triple prise à droite', 'black', ['b.b.b', '..w..', '...w.', '....w', 'w....']],
-        ['Les blancs attaquent', 'white', ['....b', 'b....', '.b...', '..b..', 'w.w.w']],
-        ['Le serpent du damier', 'black', ['bw...', '..w..', '...w.', '.....', 'w...b']],
-        ['L’escalier blanc', 'white', ['.....', '..b..', '.b...', 'b....', 'w...b']],
-
-        // --- FRAPPES DE LA DAME À DISTANCE ---
-        ['Balayage royal', 'black', ['B.w..', '.....', 'w.w.w', '...b.', '..w..']],
-        ['Frappe de la Dame blanche', 'white', ['..b.W', '.....', '.b...', '...b.', 'b...w']],
-        ['Le diamant du Roi', 'black', ['..w.B', '.....', 'w...w', '.....', '..w..']],
-
-        // --- QUADRUPLES & QUINTUPLES COMBOS (BOSS) ---
-        ['Quadruple rafale', 'black', ['bw.w.', '....w', '...w.', '.....', 'w...b']],
-        ['Le labyrinthe final', 'black', ['bw.w.', '....w', 'w....', '.b..w', '..w..']],
-        ['Grand chelem (5 prises)', 'black', ['bw.w.', '....w', '...w.', '..w..', '.....']],
+    // Scénarios tactiques orthogonaux en plusieurs coups (appât/sacrifice, fourchette de Dame, promotion tactique)
+    private const TACTICS = [
+        // 1. Appât sacrificiel : offre un pion pour attirer l'adversaire dans une double rafale
+        ['black', ['.bb..', 'w....', '...w.', '.....', '....b']],
+        ['black', ['..bb.', '....w', '.w...', '.....', 'b....']],
+        ['white', ['w....', '.....', '.b...', '....b', '.ww..']],
+        ['white', ['....w', '.....', '...b.', 'b....', '..ww.']],
+        // 2. Fourchette orthogonale de Dame : menace deux pièces sur ligne et colonne
+        ['black', ['....B', '...w.', '.w...', '.....', 'b...w']],
+        ['white', ['b...W', '.....', '.b...', '...b.', '....w']],
+        ['black', ['B....', '.w...', '...w.', '.....', 'w...b']],
+        ['white', ['....b', '.....', '...b.', '.b...', '....W']],
+        // 3. Promotion tactique : avance à Dame en préparant une frappe imparable
+        ['black', ['.....', '.....', '..w..', 'b....', '..w.w']],
+        ['white', ['..b.b', '....w', '..b..', '.....', '.....']],
+        ['black', ['.....', '..w..', '.....', '....b', '.w..w']],
+        ['white', ['.b..b', 'b....', '.....', '..b..', '.....']],
     ];
 
     public function handle(PuzzleService $svc): int
     {
-        foreach (self::SETS as [$title, $color, $rows]) {
-            $n = ['B' => 0, 'W' => 0];
-            $board = array_map(fn ($row) => array_map(function ($ch) use (&$n) {
+        $cAdded = 0;
+        foreach (self::COMBOS as [$color, $rows]) {
+            $board = $this->parse($rows);
+            $goal = $svc->max($svc->state($board, PieceColor::from($color)));
+            if ($goal >= 2 && $svc->store($board, $color, $goal, $svc->lowHintTitle('combo', $color), null, 'combo')) {
+                $cAdded++;
+            }
+        }
+
+        $tAdded = 0;
+        foreach (self::TACTICS as [$color, $rows]) {
+            $board = $this->parse($rows);
+            $tactic = $svc->findWinningTactic($svc->state($board, PieceColor::from($color)));
+            if ($tactic !== null && $svc->store($board, $color, 2, $svc->lowHintTitle('tactic', $color), null, 'tactic', $tactic)) {
+                $tAdded++;
+            }
+        }
+
+        $this->info("Seed terminé : +$cAdded combo(s), +$tAdded scénario(s) tactique(s).");
+
+        return self::SUCCESS;
+    }
+
+    private function parse(array $rows): array
+    {
+        $n = ['B' => 0, 'W' => 0];
+        $board = [];
+        foreach ($rows as $row) {
+            $bRow = [];
+            foreach (str_split($row) as $ch) {
                 if ($ch === '.') {
-                    return null;
+                    $bRow[] = null;
+                    continue;
                 }
                 $k = strtoupper($ch);
                 $n[$k]++;
-
-                return ['id' => $k . $n[$k], 'color' => $k === 'B' ? 'black' : 'white', 'type' => $ch === $k ? 'king' : 'normal'];
-            }, str_split($row)), $rows);
-
-            $goal = $svc->max($svc->state($board, PieceColor::from($color)));
-
-            if ($goal < 2) {
-                $this->warn("$title : objectif $goal, ignoré.");
-                continue;
+                $bRow[] = [
+                    'id'    => $k . $n[$k],
+                    'color' => $k === 'B' ? 'black' : 'white',
+                    'type'  => $ch === $k ? 'king' : 'normal',
+                ];
             }
-
-            $this->info("$title : objectif $goal " . ($svc->store($board, $color, $goal, $title) ? '(ajouté)' : '(déjà présent)'));
+            $board[] = $bRow;
         }
 
-        return self::SUCCESS;
+        return $board;
     }
 }

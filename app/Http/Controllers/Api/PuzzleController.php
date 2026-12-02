@@ -14,9 +14,21 @@ class PuzzleController extends Controller
 {
     public function __construct(private PuzzleService $svc) {}
 
-    private function row(Puzzle $p): array
+    private function row(Puzzle $p, ?int $num = null): array
     {
-        return ['id' => $p->id, 'title' => $p->title ?: 'Position #' . $p->id, 'color' => $p->color, 'goal' => (int) $p->goal, 'board' => $p->board];
+        $kind = $p->kind ?? 'combo';
+        $sol = is_string($p->solution) ? (json_decode($p->solution, true) ?: []) : ($p->solution ?? []);
+        $side = $p->color === 'black' ? 'Trait aux Noirs' : 'Trait aux Blancs';
+
+        return [
+            'id'           => $p->id,
+            'title'        => $num ? "Défi #$num · $side" : $side,
+            'color'        => $p->color,
+            'kind'         => $kind,
+            'goal'         => (int) $p->goal,
+            'target_score' => (int) ($sol['target_score'] ?? 0),
+            'board'        => $p->board,
+        ];
     }
 
     public function daily(Request $request): JsonResponse
@@ -26,9 +38,9 @@ class PuzzleController extends Controller
         $done = $p && DB::table('daily_solves')->where('user_id', $u->id)->where('day', $this->svc->today())->exists();
 
         return response()->json([
-            'puzzle' => $p ? $this->row($p) : null,
+            'puzzle'       => $p ? $this->row($p) : null,
             'solved_today' => (bool) $done,
-            'streak' => $this->svc->streak($u),
+            'streak'       => $this->svc->streak($u),
         ]);
     }
 
@@ -36,36 +48,29 @@ class PuzzleController extends Controller
     {
         $solved = DB::table('puzzle_solves')->where('user_id', $request->user()->id)->pluck('puzzle_id')->flip();
 
-        $all = Puzzle::query()->orderBy('id')->limit(150)->get();
-        $buckets = [
-            2 => $all->where('goal', 2)->values(),
-            3 => $all->where('goal', 3)->values(),
-            4 => $all->where('goal', '>=', 4)->values(),
-        ];
+        // Classement progressif : les scénarios les plus faciles d'abord, les plus difficiles à la fin
+        $all = Puzzle::query()->limit(600)->get()
+            ->map(fn (Puzzle $p) => ['p' => $p, 'score' => $this->svc->difficultyScore($p)])
+            ->sort(function ($a, $b) {
+                return ($a['score'] <=> $b['score'])
+                    ?: ((int) $a['p']->goal <=> (int) $b['p']->goal)
+                    ?: ($a['p']->id <=> $b['p']->id);
+            })
+            ->take(500)
+            ->values();
 
-        // Alterne les objectifs par paliers progressifs : [2, 2, 3, 2, 3, 4+] au lieu d'empiler toutes les prises à 2
-        $pattern = [2, 2, 3, 2, 3, 4];
-        $rows = collect();
-        while ($rows->count() < 100 && ($buckets[2]->isNotEmpty() || $buckets[3]->isNotEmpty() || $buckets[4]->isNotEmpty())) {
-            foreach ($pattern as $g) {
-                if ($buckets[$g]->isNotEmpty() && $rows->count() < 100) {
-                    $rows->push($buckets[$g]->shift());
-                }
-            }
-        }
-
-        $firstOpen = $rows->first(fn ($p) => ! $solved->has($p->id));
+        $firstOpen = $all->first(fn ($item) => ! $solved->has($item['p']->id));
         $points = $solved->count() * 10;
 
         return response()->json([
-            'puzzles' => $rows->values()->map(fn ($p, $i) => $this->row($p) + [
-                'n' => $i + 1,
-                'solved' => $solved->has($p->id),
-                'current' => $firstOpen && $firstOpen->id === $p->id,
+            'puzzles'        => $all->map(fn ($item, $i) => $this->row($item['p'], $i + 1) + [
+                'n'       => $i + 1,
+                'solved'  => $solved->has($item['p']->id),
+                'current' => $firstOpen && $firstOpen['p']->id === $item['p']->id,
             ])->values(),
-            'solved_count' => $solved->count(),
-            'points' => $points,
-            'level' => intdiv($solved->count(), 10) + 1,
+            'solved_count'   => $solved->count(),
+            'points'         => $points,
+            'level'          => intdiv($solved->count(), 10) + 1,
             'level_progress' => $solved->count() % 10,
         ]);
     }
@@ -73,9 +78,11 @@ class PuzzleController extends Controller
     public function solve(Request $request, Puzzle $puzzle): JsonResponse
     {
         $data = $request->validate([
-            'moves' => ['required', 'array', 'min:1', 'max:15'],
-            'moves.*.from.row' => ['required', 'integer'], 'moves.*.from.col' => ['required', 'integer'],
-            'moves.*.to.row' => ['required', 'integer'], 'moves.*.to.col' => ['required', 'integer'],
+            'moves'            => ['required', 'array', 'min:1', 'max:24'],
+            'moves.*.from.row' => ['required', 'integer'],
+            'moves.*.from.col' => ['required', 'integer'],
+            'moves.*.to.row'   => ['required', 'integer'],
+            'moves.*.to.col'   => ['required', 'integer'],
         ]);
 
         try {
@@ -95,6 +102,7 @@ class PuzzleController extends Controller
             }
         }
 
-        return response()->json(['solved' => $solved, 'captures' => $n, 'goal' => (int) $puzzle->goal, 'streak' => $this->svc->streak($u)]);
+        $unlocked = $solved ? app(\App\Services\Game\BadgeService::class)->checkNew($u) : [];
+        return response()->json(['solved' => $solved, 'captures' => $n, 'goal' => (int) $puzzle->goal, 'streak' => $this->svc->streak($u), 'unlocked_badges' => $unlocked]);
     }
 }

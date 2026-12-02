@@ -37,6 +37,11 @@
     </div>
     <input id="slider" type="range" min="0" max="0" value="0" aria-label="Position dans la partie">
     <p class="note" id="note" aria-live="polite"></p>
+    <div id="waShareBox" class="row" style="margin-top:10px;justify-content:center;gap:8px;flex-wrap:wrap">
+      <button class="btn sm" id="shareWaLink" type="button" style="background:#25D366;color:#062111;font-weight:800">Partager sur WhatsApp</button>
+      <button class="btn alt sm" id="shareWaImg" type="button">Image du plateau (WhatsApp)</button>
+      <button class="btn alt sm" id="shareCopyBtn" type="button">Copier le lien</button>
+    </div>
   </section>
   <aside>
     <div class="card" id="summary">Chargement…</div>
@@ -47,4 +52,5 @@
 @endsection
 @push('scripts')
 <script src="/js/replay.js?v={{ time() }}"></script>
+<script src="/js/replay-share.js?v={{ time() }}"></script>
 @endpush

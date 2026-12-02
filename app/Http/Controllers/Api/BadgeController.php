@@ -76,4 +76,14 @@ class BadgeController extends Controller
 
         return $out;
     }
+
+    public function check(Request $request, BadgeService $svc): JsonResponse
+    {
+        $u = $request->user();
+        if (! $u || $u->is_guest) {
+            return response()->json(["unlocked" => []]);
+        }
+
+        return response()->json(["unlocked" => $svc->checkNew($u)]);
+    }
 }
