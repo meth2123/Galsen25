@@ -34,6 +34,7 @@
 
   {{-- ONGLET 2 : AVATAR & PAYS --}}
   <div class="p-panel" data-ppanel="avatar" hidden>
+    <section class="card"><h2>Style des pions</h2><p class="hint" style="margin-top:0">Change seulement l’apparence des pions et des dames, pas le plateau. Enregistré sur ce téléphone.</p><div id="piecesBox"></div></section>
     <section class="card" id="avatarCard" hidden>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
         <h2 style="margin:0">Style d’avatar</h2>
@@ -99,6 +100,7 @@
 @push('scripts')
 <script src="/js/push.js"></script>
 <script src="/js/account.js"></script>
+<script src="/js/pieces.js?v={{ time() }}"></script>
 <script>
 (() => {
   const tabs = document.querySelectorAll('[data-ptab]');

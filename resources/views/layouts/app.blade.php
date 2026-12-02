@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
 <link rel="stylesheet" href="/css/galsen.css?v=1795817129">
 <link rel="stylesheet" href="/css/theme.css?v={{ @filemtime(public_path('css/theme.css')) }}">
+<link rel="stylesheet" href="/css/pieces.css?v={{ @filemtime(public_path('css/pieces.css')) }}">
+<script>try{var p=localStorage.getItem('galsen_pieces');if(p)document.documentElement.dataset.pieces=p}catch(e){}</script>
 </head>
 <body data-page="@yield('page')">
 <header class="top">
