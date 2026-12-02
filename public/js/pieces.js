@@ -5,6 +5,11 @@
     ['emeraude', 'Émeraude royale', 'Ivoire doré et marbre noir'],
     ['ebene', 'Ébène et terre rouge', 'Ivoire gravé et ébène'],
     ['cauris', 'Cauris et éclipse', 'Nacre et noir mat'],
+    ['baobab', 'Baobab et savane', 'Olive, rayons du baobab'],
+    ['bogolan', 'Bogolan', 'Croix de terre, tissu du Mali'],
+    ['goree', 'Océan de Gorée', 'Turquoise, corail et vagues'],
+    ['kente', 'Kente', 'Or, rouge, vert et noir'],
+    ['lacrose', 'Lac Rose', 'Rose nacré et perles'],
   ];
   const KING = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19h20l-1.5-11-5 4.5L12 5 8.5 12.5 3.5 8z" fill="#f2c14e" stroke="#7a5a10" stroke-width="1"/></svg>';
   const box = document.getElementById('piecesBox');

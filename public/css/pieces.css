@@ -3,6 +3,11 @@
 [data-pieces=emeraude]{--pb:url(/img/themes/emeraude/pion-b.png);--pw:url(/img/themes/emeraude/pion-w.png);--cl:url(/img/themes/emeraude/case-l.png);--cd:url(/img/themes/emeraude/case-d.png)}
 [data-pieces=ebene]{--pb:url(/img/themes/ebene/pion-b.png);--pw:url(/img/themes/ebene/pion-w.png);--cl:url(/img/themes/ebene/case-l.png);--cd:url(/img/themes/ebene/case-d.png)}
 [data-pieces=cauris]{--pb:url(/img/themes/cauris/pion-b.png);--pw:url(/img/themes/cauris/pion-w.png);--cl:url(/img/themes/cauris/case-l.png);--cd:url(/img/themes/cauris/case-d.png)}
+[data-pieces=baobab]{--pb:url(/img/themes/baobab/pion-b.png);--pw:url(/img/themes/baobab/pion-w.png);--cl:url(/img/themes/baobab/case-l.png);--cd:url(/img/themes/baobab/case-d.png)}
+[data-pieces=bogolan]{--pb:url(/img/themes/bogolan/pion-b.png);--pw:url(/img/themes/bogolan/pion-w.png);--cl:url(/img/themes/bogolan/case-l.png);--cd:url(/img/themes/bogolan/case-d.png)}
+[data-pieces=goree]{--pb:url(/img/themes/goree/pion-b.png);--pw:url(/img/themes/goree/pion-w.png);--cl:url(/img/themes/goree/case-l.png);--cd:url(/img/themes/goree/case-d.png)}
+[data-pieces=kente]{--pb:url(/img/themes/kente/pion-b.png);--pw:url(/img/themes/kente/pion-w.png);--cl:url(/img/themes/kente/case-l.png);--cd:url(/img/themes/kente/case-d.png)}
+[data-pieces=lacrose]{--pb:url(/img/themes/lacrose/pion-b.png);--pw:url(/img/themes/lacrose/pion-w.png);--cl:url(/img/themes/lacrose/case-l.png);--cd:url(/img/themes/lacrose/case-d.png)}
 
 [data-pieces] .pc .disc{border:0;background-color:transparent;background-position:center;background-size:contain;background-repeat:no-repeat;box-shadow:0 4px 7px #000b}
 [data-pieces] .pc.black .disc{background-image:var(--pb)}

@@ -157,6 +157,90 @@ def t_cowrie(col):
         d.rectangle([12, 12, n - 13, n - 13], outline=col, width=2)
     return f
 
+
+def p_dots(col):
+    def f(d, n):
+        c = n / 2; R = n / 2 * .92
+        for i in range(12):
+            x, y = pol(n, .64, i * math.pi / 6); s = R * .06
+            d.ellipse([x - s, y - s, x + s, y + s], fill=col)
+        d.ellipse([c - R * .16, c - R * .16, c + R * .16, c + R * .16], outline=col, width=6)
+    return f
+
+def p_spokes(col):
+    def f(d, n):
+        for i in range(12):
+            a = i * math.pi / 6
+            d.line([pol(n, .25, a), pol(n, .72, a)], fill=col, width=7)
+        c = n / 2; R = n / 2 * .92
+        d.ellipse([c - R * .74, c - R * .74, c + R * .74, c + R * .74], outline=col, width=5)
+    return f
+
+def p_kente(cols):
+    def f(d, n):
+        c = n / 2; R = n / 2 * .92
+        for i, r in enumerate((.74, .62, .5, .38, .26)):
+            d.ellipse([c - R * r, c - R * r, c + R * r, c + R * r], outline=cols[i % len(cols)], width=9)
+    return f
+
+def p_wave(col):
+    def f(d, n):
+        c = n / 2; R = n / 2 * .92
+        for k in (-1, 0, 1):
+            pts = [(c - R * .62 + R * 1.24 * t / 40, c + k * R * .26 + 13 * math.sin(t * .6)) for t in range(41)]
+            d.line(pts, fill=col, width=7)
+    return f
+
+def p_bogolan(col):
+    def f(d, n):
+        c = n / 2; R = n / 2 * .92
+        for i in range(8):
+            x, y = pol(n, .6, i * math.pi / 4); s = R * .09
+            d.line([(x - s, y), (x + s, y)], fill=col, width=6)
+            d.line([(x, y - s), (x, y + s)], fill=col, width=6)
+        d.ellipse([c - R * .24, c - R * .24, c + R * .24, c + R * .24], outline=col, width=6)
+        d.ellipse([c - R * .78, c - R * .78, c + R * .78, c + R * .78], outline=col, width=4)
+    return f
+
+def t_stripes(cols):
+    def f(d, n):
+        for i, y in enumerate(range(20, n - 28, 24)):
+            d.rectangle([20, y, n - 20, y + 9], fill=cols[i % len(cols)])
+    return f
+
+def t_waves(col):
+    def f(d, n):
+        for k in range(4):
+            y0 = 44 + k * 55
+            d.line([(14 + i * (n - 28) / 30, y0 + 9 * math.sin(i * .7)) for i in range(31)], fill=col, width=5)
+    return f
+
+def t_dotsgrid(col):
+    def f(d, n):
+        for i in (1, 2, 3):
+            for j in (1, 2, 3):
+                x, y = i * n / 4, j * n / 4
+                d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=col)
+        d.rectangle([12, 12, n - 13, n - 13], outline=col, width=2)
+    return f
+
+def t_rings(col):
+    def f(d, n):
+        c = n / 2
+        for r in (30, 58, 86, 114):
+            d.ellipse([c - r, c - r, c + r, c + r], outline=col, width=4)
+    return f
+
+def t_crosses(col):
+    def f(d, n):
+        for i in (1, 2, 3):
+            for j in (1, 2, 3):
+                x, y = i * n / 4, j * n / 4
+                d.line([(x - 12, y), (x + 12, y)], fill=col, width=6)
+                d.line([(x, y - 12), (x, y + 12)], fill=col, width=6)
+        d.rectangle([12, 12, n - 13, n - 13], outline=col, width=3)
+    return f
+
 THEMES = {
     'sahara': dict(
         pw=('#ecdcb8', '#bfa176', p_zigzag('#9a7a4a')), pb=('#946033', '#3a2410', p_spiral('#e6bd6a')),
@@ -174,6 +258,27 @@ THEMES = {
         pw=('#f6f8fd', '#c9d3e8', p_cowrie('#8693aa')), pb=('#303034', '#0a0a0c', p_cowrie('#b2bdcf')),
         cl=lambda: marble(256, '#3560b3', '#1c3478', '#cdd9f0', 41), cd=lambda: marble(256, '#15235a', '#091033', '#8fa6d6', 42),
         pl=t_cowrie('#d5deec'), pd=t_cowrie('#8fa6d6')),
+    'baobab': dict(
+        pw=('#efe6c8', '#c8b88a', p_spokes('#7a6a3a')), pb=('#5a4a22', '#1c1608', p_spokes('#c9b25a')),
+        cl=lambda: grainy(256, '#a9b36a', '#6f7d3c', 51), cd=lambda: grainy(256, '#5a6a2e', '#2c3615', 52),
+        pl=t_rings('#4d5a22'), pd=t_rings('#b9c27a')),
+    'bogolan': dict(
+        pw=('#f1e8d2', '#cfc0a0', p_bogolan('#4a3220')), pb=('#4a3220', '#150d07', p_bogolan('#e9dcc0')),
+        cl=lambda: grainy(256, '#e6d8b8', '#bfa982', 61, .04), cd=lambda: grainy(256, '#5b4129', '#2a1b0f', 62),
+        pl=t_crosses('#4a3220'), pd=t_crosses('#d9c9a4')),
+    'goree': dict(
+        pw=('#fdf6ee', '#e6cdb8', p_wave('#ef7f6a')), pb=('#0e6f7a', '#032a30', p_wave('#9be7e0')),
+        cl=lambda: marble(256, '#7fd6d0', '#3fa9a8', '#ffffff', 71), cd=lambda: marble(256, '#0f6c78', '#053a42', '#9be7e0', 72),
+        pl=t_waves('#ffffff'), pd=t_waves('#7fd6d0')),
+    'kente': dict(
+        pw=('#f7e7b0', '#d6b24a', p_kente(['#c8102e', '#d6ac4a', '#1f8a4c', '#111111'])),
+        pb=('#8b1a1a', '#2a0505', p_kente(['#d6ac4a', '#1f8a4c', '#111111', '#f7e7b0'])),
+        cl=lambda: grainy(256, '#e3b04b', '#b3791f', 81), cd=lambda: grainy(256, '#7a1f1f', '#3a0b0b', 82),
+        pl=t_stripes(['#c8102e', '#1f8a4c', '#111111']), pd=t_stripes(['#d6ac4a', '#1f8a4c', '#f7e7b0'])),
+    'lacrose': dict(
+        pw=('#fff1f4', '#f0c7d4', p_dots('#d86a8c')), pb=('#8a2f57', '#2c0a1c', p_dots('#ffd3e0')),
+        cl=lambda: marble(256, '#f6b9cc', '#e58aa9', '#ffffff', 91), cd=lambda: marble(256, '#a6416c', '#5e1e3d', '#ffd3e0', 92),
+        pl=t_dotsgrid('#ffffff'), pd=t_dotsgrid('#f6b9cc')),
 }
 
 for name, t in THEMES.items():
