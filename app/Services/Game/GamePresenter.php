@@ -22,6 +22,7 @@ class GamePresenter
         $state['game_id'] = $game->id;
         $state['your_color'] = $this->mapper->colorOf($game, $user)?->value;
         $state['ai_difficulty'] = $game->ai_difficulty;
+        $state['training'] = (bool) $game->training;
         $state['draw_offer'] = \App\Http\Controllers\Api\DrawController::activeOffer($game);
         $state['tournament'] = $game->tournament_id === null ? null : [
             'id' => (int) $game->tournament_id,

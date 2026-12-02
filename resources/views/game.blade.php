@@ -15,6 +15,7 @@
       <div id="result" hidden></div>
       <div id="rematchBox"></div>
       <div id="drawBox"></div>
+      <div id="trainBox"></div>
       <div class="row">
         <button class="btn alt" id="endChain" type="button" hidden>S’arrêter ici</button>
         <button class="btn alt" id="resign" type="button">Abandonner</button>
@@ -40,5 +41,6 @@
 <script src="/js/game.js?v=1796173000"></script>
 <script src="/js/rematch.js?v=1796172000"></script>
 <script src="/js/draw.js"></script>
+<script src="/js/training.js?v={{ time() }}"></script>
 <script src="/js/live.js"></script>
 @endpush

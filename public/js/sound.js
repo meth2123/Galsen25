@@ -10,7 +10,6 @@
     sfxOn = localStorage.getItem('galsen_sfx') !== '0';
   } catch {}
 
-  // Lecture de la position sauvegardée avant le rechargement
   let trackIdx = 0, savedMp3Time = 0;
   let savedYtIdx = null, savedYtTime = 0, pendingYtSeek = 0;
   try {
@@ -28,27 +27,13 @@
     }
   } catch {}
 
-  // Lecteur MP3 de secours chargé en Blob pour permettre le seek exact même sur php artisan serve
-  const bgm = new Audio();
+  // Lecteur audio prêt immédiatement (sans attente fetch/blob)
+  const bgm = new Audio(LOCAL_TRACKS[trackIdx]);
   bgm.loop = LOCAL_TRACKS.length === 1;
   bgm.volume = 0.35;
   bgm.preload = 'auto';
-  let localBlobReady = false;
+
   let pendingMp3Seek = savedMp3Time;
-
-  const loadLocalBlob = async idx => {
-    const url = LOCAL_TRACKS[idx] || LOCAL_TRACKS[0];
-    try {
-      const res = await fetch(url, { cache: 'force-cache' });
-      const blob = await res.blob();
-      if (bgm.src && bgm.src.startsWith('blob:')) URL.revokeObjectURL(bgm.src);
-      bgm.src = URL.createObjectURL(blob);
-    } catch {
-      bgm.src = url;
-    }
-    localBlobReady = true;
-  };
-
   const applyMp3Seek = () => {
     if (pendingMp3Seek > 0 && Number.isFinite(bgm.duration) && bgm.duration > 1) {
       try {
@@ -61,16 +46,15 @@
   bgm.addEventListener('canplay', applyMp3Seek);
   bgm.addEventListener('playing', applyMp3Seek);
 
-  bgm.addEventListener('ended', async () => {
+  bgm.addEventListener('ended', () => {
     if (LOCAL_TRACKS.length > 1) {
       trackIdx = (trackIdx + 1) % LOCAL_TRACKS.length;
       pendingMp3Seek = 0;
-      await loadLocalBlob(trackIdx);
+      bgm.src = LOCAL_TRACKS[trackIdx];
       if (musicOn) bgm.play().catch(() => {});
     }
   });
 
-  // Sauvegarde régulière de la piste et de la seconde exacte
   const saveProgress = () => {
     try {
       if (!useLocal && player && ytReady) {
@@ -79,41 +63,39 @@
         if (typeof idx === 'number' && idx >= 0) sessionStorage.setItem('galsen_yt_idx', String(idx));
         if (typeof t === 'number' && t > 0) sessionStorage.setItem('galsen_yt_time', String(t));
       }
-      if (useLocal && bgm.currentTime > 0) {
+      if (bgm.currentTime > 0) {
         sessionStorage.setItem('galsen_mp3_idx', String(trackIdx));
         sessionStorage.setItem('galsen_mp3_time', String(bgm.currentTime));
       }
     } catch {}
   };
 
-  setInterval(() => { if (musicOn) saveProgress(); }, 400);
+  setInterval(() => { if (musicOn) saveProgress(); }, 300);
   window.addEventListener('pagehide', saveProgress);
   window.addEventListener('beforeunload', saveProgress);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') saveProgress();
   });
 
-  const startLocalFallback = async () => {
+  const startLocalFallback = () => {
     if (useLocal) return;
     useLocal = true;
     try { if (player && ytReady) player.stopVideo(); } catch {}
-    if (!localBlobReady) await loadLocalBlob(trackIdx);
     applyMp3Seek();
-    if (musicOn) bgm.play().catch(() => {});
+    if (musicOn && bgm.paused) bgm.play().catch(() => {});
   };
 
-  const syncBgm = async () => {
+  const syncBgm = () => {
     if (!musicOn) {
       saveProgress();
       bgm.pause();
       try { if (player && ytReady) player.pauseVideo(); } catch {}
       return;
     }
-    if (useLocal) {
-      if (!localBlobReady) await loadLocalBlob(trackIdx);
+    if (useLocal || !ytReady) {
       applyMp3Seek();
       bgm.play().catch(() => {});
-    } else if (player && ytReady) {
+    } else {
       bgm.pause();
       try {
         player.unMute();
@@ -125,10 +107,10 @@
     }
   };
 
-  const unlock = async () => {
+  // Déblocage synchrone dès le premier toucher sur l'écran (obligatoire sur Chrome Android)
+  const unlock = () => {
     if (!musicOn) return;
-    if (useLocal) {
-      if (!localBlobReady) await loadLocalBlob(trackIdx);
+    if (useLocal || !ytReady) {
       applyMp3Seek();
       if (bgm.paused) bgm.play().catch(() => {});
     } else if (player && ytReady) {
@@ -141,6 +123,7 @@
       }
     }
   };
+  window.addEventListener('touchstart', unlock, { passive: true });
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock, { passive: true });
 
@@ -155,6 +138,10 @@
     host.style.cssText = 'position:fixed;width:200px;height:200px;opacity:0.01;pointer-events:none;bottom:0;right:0;z-index:-1';
     host.innerHTML = '<div id="galsen-yt-bgm"></div>';
     document.body.appendChild(host);
+
+    const ytTimeout = setTimeout(() => {
+      if (!ytReady) startLocalFallback();
+    }, 2200);
 
     const prevReady = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
@@ -174,6 +161,7 @@
         },
         events: {
           onReady: e => {
+            clearTimeout(ytTimeout);
             ytReady = true;
             e.target.unMute();
             e.target.setVolume(30);
@@ -198,7 +186,6 @@
               useLocal = false;
               bgm.pause();
               try { e.target.unMute(); e.target.setVolume(30); } catch {}
-              // Force le saut à la seconde exacte sauvegardée avant le chargement
               if (pendingYtSeek > 1) {
                 const targetSec = pendingYtSeek;
                 pendingYtSeek = 0;
@@ -212,6 +199,7 @@
             }
           },
           onError: e => {
+            clearTimeout(ytTimeout);
             const code = Number(e && e.data);
             if (code === 2 || code === 100) {
               startLocalFallback();
@@ -229,7 +217,7 @@
 
     const tag = document.createElement('script');
     tag.src = 'https://www.youtube.com/iframe_api';
-    tag.onerror = () => startLocalFallback();
+    tag.onerror = () => { clearTimeout(ytTimeout); startLocalFallback(); };
     document.head.appendChild(tag);
   };
 
@@ -282,7 +270,7 @@
     prev = g;
   });
 
-  // Navigation sans rechargement pour garder la musique continue
+  // Navigation sans rechargement (sans X-Requested-With pour recevoir le HTML complet)
   const SKIP_PAGES = new Set(['game', 'local', 'replay', 'watch', 'admin']);
   let navBusy = false;
 
@@ -333,7 +321,7 @@
     navBusy = true;
     saveProgress();
     try {
-      const res = await fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      const res = await fetch(url, { credentials: 'same-origin' });
       if (!res.ok) { location.href = url; return; }
       const html = await res.text();
       const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -419,14 +407,14 @@
     nextBtn.innerHTML = ICONS.next;
     nextBtn.title = 'Morceau suivant';
     nextBtn.style.marginLeft = '4px';
-    nextBtn.onclick = async ev => {
+    nextBtn.onclick = ev => {
       ev.preventDefault();
       if (!useLocal && player && ytReady) {
         try { player.nextVideo(); return; } catch {}
       }
       trackIdx = (trackIdx + 1) % LOCAL_TRACKS.length;
       pendingMp3Seek = 0;
-      await loadLocalBlob(trackIdx);
+      bgm.src = LOCAL_TRACKS[trackIdx];
       if (musicOn) bgm.play().catch(() => {});
     };
 

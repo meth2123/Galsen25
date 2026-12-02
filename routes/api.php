@@ -55,6 +55,9 @@ Route::middleware(['auth:sanctum', EnsureNotSuspended::class])->group(function (
         Route::post('games/{game}/surplace', [GameActionController::class, 'surplace']);
         Route::post('games/{game}/end-chain', [GameActionController::class, 'endChain']);
         Route::post('games/{game}/resign', [GameActionController::class, 'resign']);
+        Route::post('games/{game}/training', [\App\Http\Controllers\Api\TrainingController::class, 'enable']);
+        Route::get('games/{game}/hint', [\App\Http\Controllers\Api\TrainingController::class, 'hint'])->middleware('throttle:20,1');
+        Route::post('games/{game}/undo', [\App\Http\Controllers\Api\TrainingController::class, 'undo']);
         Route::post('games/{game}/draw/offer', [\App\Http\Controllers\Api\DrawController::class, 'offer']);
         Route::post('games/{game}/draw/accept', [\App\Http\Controllers\Api\DrawController::class, 'accept']);
         Route::post('games/{game}/draw/decline', [\App\Http\Controllers\Api\DrawController::class, 'decline']);
@@ -77,7 +80,7 @@ Route::middleware(['auth:sanctum', EnsureNotSuspended::class])->group(function (
 
         Route::get('players/search', [PlayerController::class, 'search']);
         Route::get('me/badges', [\App\Http\Controllers\Api\BadgeController::class, 'index'])->middleware('throttle:30,1');
-    Route::get('/me/badges/check', [BadgeController::class, 'check']);
+    Route::get('/me/badges/check', [\App\Http\Controllers\Api\BadgeController::class, 'check']);
         Route::get('me/league-recap', [\App\Http\Controllers\Api\BadgeController::class, 'recap']);
         Route::get('puzzles/daily', [\App\Http\Controllers\Api\PuzzleController::class, 'daily']);
         Route::get('puzzles', [\App\Http\Controllers\Api\PuzzleController::class, 'index']);

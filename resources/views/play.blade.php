@@ -93,6 +93,7 @@
       </div>
     </fieldset>
 
+    <label class="chk" style="margin:0 0 12px"><input type="checkbox" id="trainMode"> <span>Mode entraînement : suggestions et annulation des coups (sans succès)</span></label>
     <button class="btn btn-full" id="startAi" type="button">Lancer la partie</button>
   </section>
 

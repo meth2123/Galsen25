@@ -47,6 +47,10 @@ class GameActionRunner
             $hashBefore = $this->mapper->hash($session->state);
             $now = ServerClock::nowMs();
 
+            if ($locked->training && ! $user->is_bot && $locked->status !== \App\Enums\Game\GameStatus::FINISHED) {
+                app(\App\Services\Game\TrainingService::class)->snapshot($locked);
+            }
+
             $outcome = $callback($session, $color, $now);
 
             if ($session->state->version === $versionBefore) {

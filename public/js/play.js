@@ -19,6 +19,7 @@
     e.target.disabled = true;
     if (!(await ensureUser())) { e.target.disabled = false; return; }
     const r = await G.api('/ai/games', {method: 'POST', body: {difficulty: val('diff'), color: val('color'), time_control: val('tc')}});
+    if (r.ok && $('#trainMode') && $('#trainMode').checked) await G.api('/games/' + r.data.game_id + '/training', {method: 'POST', body: {}});
     if (!r.ok) { e.target.disabled = false; return G.toast(G.errText(r)); }
     location.href = '/jeu/' + r.data.game_id;
   };

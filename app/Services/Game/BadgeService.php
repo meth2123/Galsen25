@@ -275,7 +275,7 @@ class BadgeService
 
     private function stats(User $u): array
     {
-        $games = Game::query()->where('status', 'finished')
+        $games = Game::query()->where('status', 'finished')->where('training', false)
             ->whereHas('players', fn ($q) => $q->where('user_id', $u->id))
             ->with('players.user')->orderByDesc('id')->limit(1000)->get()->sortBy('id')->values();
 
