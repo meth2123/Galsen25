@@ -42,7 +42,7 @@
 <script src="/js/realtime.js"></script>
 <script src="/js/notice.js"></script>
 <script src="/js/pages.js?v=1795817145"></script>
-<script src="/js/sound.js?v=1796182000"></script>
+<script src="/js/sound.js?v=1796260000"></script>
 @stack('scripts')
 <script src="/js/native-push.js?v=1795819239"></script>
 </body>
