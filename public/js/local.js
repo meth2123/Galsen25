@@ -29,10 +29,11 @@
 
   const inB = (r, c) => r >= 0 && r < 5 && c >= 0 && c < 5;
 
-  function capturesFor(b, r, c) {
+  function capturesFor(b, r, c, rev) {
     const p = b[r][c], res = [];
     if (!p) return res;
     for (const [dr, dc] of DIRS) {
+      if (rev && dr === rev[0] && dc === rev[1]) continue;
       if (p.type !== 'king' && dr === (p.color === 'black' ? -1 : 1) && dc === 0) continue;
       if (p.type === 'king') {
         let nr = r + dr, nc = c + dc, enemy = null;
@@ -71,6 +72,8 @@
     return res;
   }
 
+  const revDir = () => (state && state.lastDir ? [-state.lastDir[0], -state.lastDir[1]] : null);
+
   function piecesWithCapture(color) {
     const ids = [];
     for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
@@ -87,7 +90,7 @@
       const p = state.board[r][c];
       if (!p || p.color !== state.turn) continue;
       if (state.activeId && p.id !== state.activeId) continue;
-      caps.push(...capturesFor(state.board, r, c));
+      caps.push(...capturesFor(state.board, r, c, state.activeId ? revDir() : null));
       if (!state.activeId) sims.push(...movesFor(state.board, r, c));
     }
     return state.activeId ? caps : [...caps, ...sims];
@@ -190,7 +193,8 @@
         }
         moves.push({color: piece.color, text: note});
 
-        if (m.capture && capturesFor(state.board, m.to.row, m.to.col).length) {
+        if (m.capture) state.lastDir = [Math.sign(m.to.row - m.from.row), Math.sign(m.to.col - m.from.col)];
+        if (m.capture && capturesFor(state.board, m.to.row, m.to.col, revDir()).length) {
           state.activeId = piece.id;
           selected = {row: m.to.row, col: m.to.col};
           render();
@@ -269,7 +273,7 @@
   }, 250);
 
   // S'arrêter en pleine chaîne ouvre le Surplace sur ce pion pour l'adversaire
-  $('#endChain').onclick = () => { const b4 = snap(); const pos = (() => { for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (state.board[r][c] && state.board[r][c].id === state.activeId) return {r, c}; })(); const more = pos && capturesFor(state.board, pos.r, pos.c).length; switchTurn(more ? [state.activeId] : []); pushIf(b4); };
+  $('#endChain').onclick = () => { const b4 = snap(); const pos = (() => { for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) if (state.board[r][c] && state.board[r][c].id === state.activeId) return {r, c}; })(); const more = pos && capturesFor(state.board, pos.r, pos.c, revDir()).length; switchTurn(more ? [state.activeId] : []); pushIf(b4); };
   $('#restartBtn').onclick = () => start(tcSec);
   $('#drawBtn').onclick = () => {
     if (!state || state.winner) return;

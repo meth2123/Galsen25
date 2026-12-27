@@ -263,6 +263,7 @@ class PuzzleService
             }
 
             $this->captures->executeCapture($s, $mv);
+            $this->captures->recordStep($s, $opt);
             $this->promotion->afterAction($s, $opt->pieceId);
             $active = $opt->pieceId;
             $n++;
@@ -301,6 +302,7 @@ class PuzzleService
                     throw new DomainException('Poursuivez la prise avec la même pièce.');
                 }
                 $this->captures->executeCapture($s, $mv);
+            $this->captures->recordStep($s, $opt);
                 $this->promotion->afterAction($s, $opt->pieceId);
                 $active = $opt->pieceId;
 
@@ -361,6 +363,7 @@ class PuzzleService
             foreach ($list as $o) {
                 $c = clone $s;
                 $this->captures->executeCapture($c, $o->toMove());
+                $this->captures->recordStep($c, $o);
                 $this->promotion->afterAction($c, $o->pieceId);
                 $out[] = ['from' => $o->from->toArray(), 'to' => $o->to->toArray(), 'piece' => $o->pieceId, 'value' => 1 + $this->best($c, $o->pieceId)];
             }
@@ -384,6 +387,7 @@ class PuzzleService
                 }
                 $c = clone $s;
                 $this->captures->executeCapture($c, $o->toMove());
+                $this->captures->recordStep($c, $o);
                 $this->promotion->afterAction($c, $o->pieceId);
                 $max = max($max, 1 + $this->best($c, $o->pieceId, $depth + 1));
             }
@@ -595,6 +599,7 @@ class PuzzleService
                 $before = $this->board->getPieceAt($c, $o->from);
                 $wasKing = $before && $before->type === PieceType::KING;
                 $this->captures->executeCapture($c, $o->toMove());
+                $this->captures->recordStep($c, $o);
                 $this->promotion->afterAction($c, $o->pieceId);
                 $afterPos = $this->board->findPiecePosition($c, $o->pieceId);
                 $after = $afterPos ? $this->board->getPieceAt($c, $afterPos) : null;
@@ -704,6 +709,7 @@ class PuzzleService
             $wasKing = $before && $before->type === PieceType::KING;
 
             $this->captures->executeCapture($c, $o->toMove());
+                $this->captures->recordStep($c, $o);
             $this->promotion->afterAction($c, $o->pieceId);
 
             $afterPos = $this->board->findPiecePosition($c, $o->pieceId);

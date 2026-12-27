@@ -18,7 +18,7 @@
 <p>Un pion saute par-dessus un pion adverse voisin (devant, à gauche ou à droite) et atterrit sur la case libre juste derrière. Un saut retire un seul pion. La capture en arrière est interdite.</p>
 
 <h2>Prises successives</h2>
-<p>Après une prise, le même pion doit continuer s’il peut encore capturer. Si plusieurs prises sont possibles, vous choisissez votre chemin. Vous pouvez vous arrêter, mais l’adversaire peut alors réclamer le surplace sur ce pion.</p>
+<p>Après une prise, le même pion doit continuer s’il peut encore capturer. Si plusieurs prises sont possibles, vous choisissez votre chemin. Le pion ne peut jamais repartir dans la direction opposée à sa dernière prise, y compris celui qui vient de devenir roi : il peut en revanche continuer dans les autres directions. Vous pouvez vous arrêter, mais l’adversaire peut alors réclamer le surplace sur ce pion.</p>
 
 <h2>Le surplace</h2>
 <ul>

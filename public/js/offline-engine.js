@@ -32,8 +32,10 @@ function simple(s,r,c){
 }
 function caps(s,r,c){
   const p=s.board[r][c]; if(!p)return []; const out=[];
+  const rev=(s.active_piece_id===p.id&&s.last_dir)?[-s.last_dir[0],-s.last_dir[1]]:null;
   if(p.type==='king'){
     for(const [dr,dc] of DIRS){
+      if(rev&&dr===rev[0]&&dc===rev[1])continue;
       let a=r+dr,b=c+dc;
       while(inb(a,b)&&!s.board[a][b]){a+=dr;b+=dc;}
       if(!inb(a,b))continue;
@@ -44,6 +46,7 @@ function caps(s,r,c){
     return out;
   }
   for(const [dr,dc] of [[fwd(p.color),0],[0,-1],[0,1]]){
+    if(rev&&dr===rev[0]&&dc===rev[1])continue;
     const oa=r+dr,ob=c+dc,la=r+2*dr,lb=c+2*dc;
     if(!inb(oa,ob)||!inb(la,lb))continue;
     const t=s.board[oa][ob];
@@ -107,6 +110,7 @@ function play(s0,from,to){
     s.board[from.row][from.col]=null;
     s.board[to.row][to.col]=p;
     s.active_piece_id=p.id;
+    s.last_dir=[Math.sign(to.row-from.row),Math.sign(to.col-from.col)];
     ev.push({type:'capture',piece_id:p.id,captured_piece_id:cap.captured,from:cap.from,to:cap.to});
     promote(s,p.id);
     if(was!=='king'&&p.type==='king')ev.push({type:'promotion',piece_id:p.id});
