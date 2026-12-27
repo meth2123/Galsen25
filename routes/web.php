@@ -13,6 +13,23 @@ Route::view('/tournoi/{id}', 'tournament')->whereNumber('id')->name('tournament'
 Route::view('/amis', 'friends')->name('friends');
 Route::view('/classements', 'leaderboards')->name('leaderboards');
 Route::view('/regles', 'rules')->name('rules');
+Route::view('/hors-ligne', 'offline')->name('offline');
+Route::get('/manifest.webmanifest', fn () => response()->json([
+    'id' => '/', 'name' => 'GALSEN 25', 'short_name' => 'GALSEN 25',
+    'description' => 'Les dames sénégalaises en ligne, en 5 × 5.',
+    'start_url' => '/jouer', 'scope' => '/', 'display' => 'standalone', 'orientation' => 'portrait',
+    'lang' => 'fr', 'dir' => 'ltr', 'background_color' => '#0b2824', 'theme_color' => '#071c19',
+    'categories' => ['games'],
+    'icons' => [
+        ['src' => '/img/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+        ['src' => '/img/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+    ],
+    'shortcuts' => [
+        ['name' => 'Jouer', 'url' => '/jouer'],
+        ['name' => 'Défi du jour', 'url' => '/defis'],
+        ['name' => '2 joueurs', 'url' => '/local'],
+    ],
+], 200, ['Content-Type' => 'application/manifest+json']));
 Route::view('/succes', 'achievements')->name('achievements');
 Route::view('/defis', 'puzzles')->name('puzzles');
 Route::view('/apprendre', 'learn')->name('learn');

@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#071c19">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GALSEN 25">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>@yield('title', 'GALSEN 25')</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
@@ -45,5 +50,6 @@
 <script src="/js/sound.js?v=1796260000"></script>
 @stack('scripts')
 <script src="/js/native-push.js?v=1795819239"></script>
+<script src="/js/pwa.js?v={{ time() }}"></script>
 </body>
 </html>
