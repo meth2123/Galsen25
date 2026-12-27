@@ -1,0 +1,35 @@
+(() => {
+  let on = false, ctx = null, prev = null;
+  try { on = localStorage.getItem('galsen_sound') === '1'; } catch {}
+  const beep = (f, d, t = 'sine') => {
+    if (!on) return;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = t; o.frequency.value = f; g.gain.value = 0.08;
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + d);
+    } catch {}
+  };
+  const count = g => g.board.flat().filter(Boolean).length;
+  document.addEventListener('galsen:state', e => {
+    const g = e.detail;
+    if (prev && g.game_id === prev.game_id && g.version > prev.version) {
+      if (g.status === 'finished' && !prev.result) {
+        const w = g.result && g.result.winner;
+        beep(w === g.your_color ? 660 : 220, 0.4);
+      } else if (count(g) < count(prev)) beep(330, 0.12, 'square');
+      else beep(520, 0.06);
+    }
+    prev = g;
+  });
+  document.addEventListener('DOMContentLoaded', () => {
+    const f = document.querySelector('.foot');
+    if (!f) return;
+    const a = document.createElement('a');
+    a.href = '#';
+    const label = () => { a.textContent = on ? '🔊 Son activé' : '🔇 Son coupé'; };
+    a.onclick = ev => { ev.preventDefault(); on = !on; try { localStorage.setItem('galsen_sound', on ? '1' : '0'); } catch {} label(); beep(520, 0.06); };
+    label();
+    f.append(' · ', a);
+  });
+})();
