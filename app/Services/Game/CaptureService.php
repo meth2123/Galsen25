@@ -116,9 +116,37 @@ class CaptureService
             return [];
         }
 
-        return $piece->isKing()
+        $options = $piece->isKing()
             ? $this->getKingCaptures($state, $position)
             : $this->getNormalCaptures($state, $position);
+
+        return $this->withoutReversal($state, $piece->id, $options);
+    }
+
+    /** Dans une chaîne, le pion actif ne peut pas repartir dans la direction opposée à sa dernière prise. */
+    private function withoutReversal(GameState $state, string $pieceId, array $options): array
+    {
+        $chain = $state->captureChain ?? [];
+
+        if ($state->activePieceId !== $pieceId || $chain === []) {
+            return $options;
+        }
+
+        $last = $chain[array_key_last($chain)];
+        $lr = ($last['to']['row'] <=> $last['from']['row']);
+        $lc = ($last['to']['col'] <=> $last['from']['col']);
+
+        return array_values(array_filter($options, fn (CaptureOption $o) =>
+            ! (($o->to->row <=> $o->from->row) === -$lr && ($o->to->col <=> $o->from->col) === -$lc)));
+    }
+
+    /** Pour les simulations hors moteur (puzzles) : enregistre une prise comme le fait CaptureChainService. */
+    public function recordStep(GameState $state, CaptureOption $o): void
+    {
+        $state->activePieceId = $o->pieceId;
+        $state->captureChain = [...($state->captureChain ?? []), [
+            'piece_id' => $o->pieceId, 'from' => $o->from->toArray(), 'to' => $o->to->toArray(),
+        ]];
     }
 
     /**
