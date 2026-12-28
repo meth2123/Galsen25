@@ -18,6 +18,7 @@ COPY . .
 RUN composer dump-autoload --no-dev --optimize
 
 FROM php:8.4-apache
+
 RUN apt-get update && apt-get install -y \
     libpq-dev libicu-dev libzip-dev libpng-dev \
     libjpeg62-turbo-dev libfreetype6-dev libonig-dev \
@@ -35,6 +36,11 @@ COPY --from=frontend /app/public/build ./public/build
 RUN sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|' /etc/apache2/sites-available/000-default.conf \
     && sed -i 's|<Directory /var/www/>|<Directory /var/www/html/public>|' /etc/apache2/apache2.conf \
     && sed -i 's/AllowOverride None/AllowOverride All/' /etc/apache2/apache2.conf \
+    && mkdir -p storage/framework/cache/data \
+        storage/framework/sessions \
+        storage/framework/views \
+        storage/logs \
+        bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
