@@ -1,0 +1,8 @@
+.git
+node_modules
+.env
+*.bak*
+app.bak*
+storage/logs
+mobile
+ARTEX
