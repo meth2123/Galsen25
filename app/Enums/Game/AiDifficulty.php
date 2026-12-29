@@ -36,8 +36,8 @@ enum AiDifficulty: string
         return match ($this) {
             self::BEGINNER => 100,
             self::INTERMEDIATE => 300,
-            self::ADVANCED => 1000,
-            self::EXPERT => 2000,
+            self::ADVANCED => (int) env('AI_BUDGET_ADVANCED', 1000),
+            self::EXPERT => (int) env('AI_BUDGET_EXPERT', 2000),
         };
     }
 
