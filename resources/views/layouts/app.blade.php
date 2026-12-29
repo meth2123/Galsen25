@@ -43,6 +43,7 @@
 @php($clerkDomain = app(\App\Services\Auth\ClerkService::class)->frontendApi())
 <script>window.GALSEN_PUSH = {key: @json(config('galsen.push.public'))}; window.GALSEN_CLERK = {key: @json(config('galsen.clerk.publishable_key')), domain: @json($clerkDomain)};</script>
 <script src="/js/galsen.js?v=1796170500"></script>
+<script src="/js/loadbar.js?v={{ time() }}"></script>
 <script src="/js/resume.js?v={{ time() }}"></script>
 <script src="/js/realtime.js"></script>
 <script src="/js/notice.js"></script>
