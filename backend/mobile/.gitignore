@@ -1,0 +1,7 @@
+node_modules/
+android/
+ios/
+google-services.json
+GoogleService-Info.plist
+*.keystore
+*.jks

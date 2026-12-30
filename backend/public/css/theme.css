@@ -1,0 +1,95 @@
+/* GALSEN 25 : identité visuelle (chargé après galsen.css) */
+:root{--ink:#0b2824;--deep:#071c19;--panel:#0f3430;--line:#1f5148;--txt:#f4ebe4;--mute:#8fb5ad;--lt:#27a097;--dk:#0c3b33;--gold:#d6ac4a;--ivory:#f4ebe4;--ebony:#1e1e1e;--copper:#c98a45}
+body{background-color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M0 24L12 12l12 12 12-12 12 12' fill='none' stroke='%23d6ac4a' stroke-opacity='.06' stroke-width='1.5'/%3E%3C/svg%3E")}
+.top{background:var(--deep);border-bottom:1px solid var(--gold)}
+.brand{color:var(--ivory)}
+.card{background:var(--panel);border-color:var(--line)}
+.btn{background:var(--gold);border-color:var(--gold)}
+.btn.alt{background:transparent;color:var(--gold)}
+.btn.big{padding:14px 30px;font-size:1.15rem;border-radius:999px;text-transform:uppercase;letter-spacing:.06em}
+.kicker{color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;margin:0 0 6px}
+.hero-logo{display:block;width:min(240px,60vw);height:auto;border-radius:18px;margin:0 0 10px}
+.pbar{background:var(--panel)}
+
+/* Plateau : cadre fin doré sur mobile (comme la maquette), cadre ornemental sur grand écran */
+.frame{background:var(--deep);border:2px solid var(--gold);border-radius:16px;padding:clamp(6px,2vw,10px)}
+.board{background:var(--dk);border-radius:8px}
+.sq{background:var(--lt)}
+.sq.dk{background:var(--dk)}
+.sq i{color:#ffffffc0}
+@media (min-width:700px){
+  .frame{background:url(/img/cadre.webp) center/100% 100% no-repeat;border:0;border-radius:0;padding:0;display:grid;place-items:center;aspect-ratio:1}
+  .frame .board{width:77.5%;border-radius:0}
+}
+
+/* Pions et dames : images de la charte */
+.disc{width:90%;border:0;background:none center/contain no-repeat;box-shadow:0 3px 6px #000a}
+.pc.black .disc{background:url(/img/pion-noir.webp) center/contain no-repeat;border:0}
+.pc.white .disc{background:url(/img/pion-blanc.webp) center/contain no-repeat;border:0}
+.pc[data-type=king].black .disc{background-image:url(/img/dame-noir.webp)}
+.pc[data-type=king].white .disc{background-image:url(/img/dame-blanc.webp)}
+.pc[data-type=king] .disc svg{display:none}
+.sq.sel{box-shadow:inset 0 0 0 4px var(--gold)}
+.dot.black,.moves li.black::before{background:url(/img/pion-noir.webp) center/cover;border:0}
+.dot.white,.moves li.white::before{background:url(/img/pion-blanc.webp) center/cover;border:0}
+
+/* Navigation : icônes, barre en bas sur téléphone */
+#nav svg{display:none}
+@media (max-width:699px){
+  body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+  .top{flex-wrap:nowrap;justify-content:space-between;padding-top:calc(10px + env(safe-area-inset-top))}
+  #account{flex-wrap:wrap;justify-content:flex-end}
+  #nav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:var(--deep);border-top:1px solid var(--gold);padding-bottom:env(safe-area-inset-bottom)}
+  #nav a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 7px;border-radius:0;font-size:.72rem;color:var(--mute)}
+  #nav a:hover{background:none}
+  #nav a[aria-current]{color:var(--gold);background:none}
+  #nav svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
+  .foot{padding-bottom:12px}
+}
+
+/* ===== Pages : titres, onglets, tableaux, listes, formulaires ===== */
+h1::after{content:"";display:block;width:56px;height:3px;margin-top:10px;border-radius:2px;background:var(--gold)}
+.hero h1::after{display:none}
+.lead{color:var(--mute)}
+a{color:var(--gold)}
+.card h2{color:var(--ivory)}
+.tabs button{border-radius:999px;padding:9px 18px;min-height:42px}
+.tabs button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#241a05;font-weight:700}
+.btn.sm{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+.chip span{min-height:44px;display:flex;flex-direction:column;justify-content:center}
+.chip input:checked+span{background:#d6ac4a24;border-color:var(--gold);color:var(--gold)}
+input[type=text],input[type=email],input[type=password],input[type=number],select,textarea{min-height:44px;background:var(--deep);border-color:var(--line)}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);outline:0;box-shadow:0 0 0 2px #d6ac4a55}
+.table th{color:var(--gold);font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.table tbody tr:nth-child(even){background:#ffffff08}
+.table a{color:var(--ivory)}
+.stat{background:var(--panel)}
+.stat b{color:var(--gold)}
+.list li{border-bottom-color:var(--line)}
+.match{background:var(--deep)}
+.match.mine{border-color:var(--gold)}
+.champ{background:#d6ac4a1f;border-color:var(--gold)}
+.notice{background:#d6ac4a24;border-bottom-color:var(--gold)}
+.moves li.cur{background:#d6ac4a24;border-color:var(--gold)}
+.sq.last::before{background:#d6ac4a55}
+.pbar.turn{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 14px #d6ac4a40}
+.auth-logo{display:block;width:150px;height:auto;margin:0 auto 14px;border-radius:16px}
+
+/* Règles : lecture confortable */
+.rules{line-height:1.65}
+.rules h2{color:var(--gold);border-left:4px solid var(--gold);padding-left:10px;font-size:1.2rem;margin-top:1.6em}
+.rules ul{padding-left:1.2em}
+.rules li::marker{color:var(--gold)}
+
+/* Téléphone */
+@media (max-width:699px){
+  main{padding:16px 14px 28px}
+  h1{font-size:clamp(1.8rem,8vw,2.4rem)}
+  .row>.btn:not(.sm){flex:1 1 140px;text-align:center}
+  .table th,.table td{padding:8px 8px;font-size:.92rem}
+  .card{padding:16px;border-radius:16px}
+  .tabs{flex-wrap:wrap}
+  .pbar{padding:8px 10px}
+  .clk{font-size:1.25rem}
+}
