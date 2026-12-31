@@ -170,9 +170,25 @@
     const t0 = performance.now();
     const r = await G.api(`/games/${ID}${path}`, {method: 'POST', body: {action_id: G.uuid(), version: game.version, ...extra}});
     if (r.data && r.data.state) await applyState(r.data.state, t0); else await reload();
+    if (!r.ok && game) shown = clone(game.board);
     busy = false;
     render();
     if (!r.ok) G.toast(r.status === 409 ? 'La partie a changé : plateau actualisé.' : G.errText(r));
+  }
+
+  /* Coup simple : le pion bouge tout de suite ; la réponse du serveur remplace toujours l'état local. */
+  function optimistic(m) {
+    if (m.capture || game.active_piece_id || legal.some(a => a.type === 'claim' || (a.type === 'move' && a.capture))) return;
+    const pc = shown[m.from.row][m.from.col];
+    if (!pc || pc.type === 'king') return;
+    if (m.to.row === (game.your_color === 'black' ? 4 : 0)) return;
+    const n = col => shown.flat().filter(x => x && x.color === col).length;
+    if (n('black') <= 2 || n('white') <= 2) return;
+    const b = clone(shown);
+    b[m.to.row][m.to.col] = b[m.from.row][m.from.col];
+    b[m.from.row][m.from.col] = null;
+    shown = b;
+    last = [m.from, m.to];
   }
 
   async function onCell(r, c) {
@@ -181,7 +197,7 @@
     if (p && legal.some(a => a.type === 'claim' && a.piece_id === p.id)) return act('/surplace', {piece_id: p.id});
     if (selected) {
       const m = legal.find(a => a.type === 'move' && a.from.row === selected.row && a.from.col === selected.col && a.to.row === r && a.to.col === c);
-      if (m) return act('/moves', {from: m.from, to: m.to});
+      if (m) { optimistic(m); return act('/moves', {from: m.from, to: m.to}); }
     }
     if (p && p.color === game.your_color && legal.some(a => a.type === 'move' && a.from.row === r && a.from.col === c)) selected = {row: r, col: c};
     else selected = null;
